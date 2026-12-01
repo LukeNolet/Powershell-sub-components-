@@ -4,6 +4,31 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.1.0] - 2026-12-01
+
+### Added
+- `console/Toolkit-Activity.ps1` 1.0.0: running indicator and step progress that
+  replaces `Write-Progress`. Step lines, a live status line with spinner and elapsed
+  time, a window-title heartbeat from a background runspace (moves even while the main
+  thread is blocked), Windows Terminal taskbar progress, and
+  `Invoke-ToolkitProcessWithActivity`, which runs dism.exe / sfc.exe / chkdsk.exe with
+  their carriage-return progress turned into a percent instead of screen noise.
+- `console/Toolkit-Confirm.ps1` 1.0.0: `Read-ToolkitTypedConfirmation`, a typed-word
+  confirmation for risky steps. Returns a plain bool, `$false` when non-interactive
+  unless `TOOLKIT_CONFIRM` names the word.
+- `system/Toolkit-MemoryCheck.ps1` 1.0.0: `Test-ToolkitFreeMemory` warns when free RAM
+  is below a tool's minimum and returns an object; it never blocks.
+- `tools/Test-ToolkitComponents.ps1`: behaviour tests for the components on Windows
+  under PowerShell 5.1 64-bit, 5.1 32-bit (SysWOW64) and PowerShell 7.
+- PR check: the launcher tests also run from 32-bit Windows PowerShell, so every
+  launcher is started from a 32-bit `cmd.exe` and must hand over to the 64-bit host.
+
+### Changed
+- `console/Toolkit-ScrollbackReplay.ps1` 1.1.0: the `Write-Host` proxy erases a visible
+  Toolkit-Activity status line before writing, so output never lands on top of it.
+- `.gitattributes`: `.cmd`, `.bat`, `.ps1`, `.psm1` are stored byte-for-byte with CRLF
+  (`-text`) so raw GitHub downloads keep CRLF; the same rule is used in every tool repo.
+
 ## [1.0.1] - 2026-12-01
 
 ### Fixed

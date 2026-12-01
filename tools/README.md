@@ -50,10 +50,23 @@ sub-components repo lists its own template.
    handed to Windows Terminal.
 7. `SHA256SUMS.txt`, when configured, matches every file it lists.
 
-## What Test-ToolkitLaunchers.ps1 checks (windows-latest, PowerShell 5.1 and 7)
+## What Test-ToolkitLaunchers.ps1 checks (windows-latest: PowerShell 5.1 64-bit, 5.1 32-bit and 7)
+
+The 32-bit run starts every launcher from `%SystemRoot%\SysWOW64\cmd.exe`, the way a
+32-bit program would, so the `Sysnative` and `ProgramW6432` hand-over to the 64-bit
+PowerShell is exercised on each PR. GitHub runners are already elevated, so the UAC
+prompt path itself cannot be exercised in CI; it is covered by the static checks
+(no temp-file elevation, correct integrity SIDs) and by testing on a real PC.
 
 1. Each launcher answers `/?` with exit 0 and a usage line, without elevating,
    prompting or running its payload.
 2. Each embedded payload parses with no errors.
 3. Every tracked `.ps1` / `.psm1` parses with no errors.
 4. `smokeRun` entries return their expected exit code.
+
+## Test-ToolkitComponents.ps1 (this repository only)
+
+Behaviour tests for `components/` under PowerShell 5.1 64-bit, 5.1 32-bit and 7:
+typed confirmation in non-interactive mode, free-memory check, the process runner with
+carriage-return progress in the OEM code page and in UTF-16 (like `sfc.exe`), the
+heartbeat shutdown, and the existing Secure Boot and native-command helpers. Read-only.

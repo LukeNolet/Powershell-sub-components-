@@ -1,0 +1,85 @@
+# Component : tools/Test-ToolkitComponents.ps1
+# Version   : 1.0.0
+# Requires  : Windows PowerShell 5.1 (32-bit or 64-bit) or PowerShell 7.x, Windows
+# Purpose   : Windows-side behaviour tests for the shared components in this
+#             repository. Read-only: nothing is changed on the runner except
+#             files in %TEMP%. Runs on every PR under 64-bit Windows PowerShell
+#             5.1, 32-bit Windows PowerShell 5.1 (SysWOW64) and PowerShell 7.
+# Usage     : powershell -NoProfile -File tools\Test-ToolkitComponents.ps1
+param(
+    [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot)
+)
+Set-StrictMode -Version 2.0
+$ErrorActionPreference = 'Stop'
+
+$script:Failures = 0
+function Write-TestFail([string]$Message) { $script:Failures++; Microsoft.PowerShell.Utility\Write-Host ('[FAIL] ' + $Message) -ForegroundColor Red }
+function Write-TestPass([string]$Message) { Microsoft.PowerShell.Utility\Write-Host ('[ OK ] ' + $Message) -ForegroundColor Green }
+function Assert-True([bool]$Condition, [string]$Message) { if ($Condition) { Write-TestPass $Message } else { Write-TestFail $Message } }
+
+$bits = '32-bit'
+if ([Environment]::Is64BitProcess) { $bits = '64-bit' }
+Microsoft.PowerShell.Utility\Write-Host ('Component tests with PowerShell ' + $PSVersionTable.PSVersion + ' (' + $bits + ')')
+
+$comp = Join-Path $RepoRoot 'components'
+foreach ($f in @(Get-ChildItem -LiteralPath $comp -Recurse -Filter '*.ps1' | Sort-Object FullName)) {
+    . $f.FullName
+}
+Write-TestPass 'all components dot-source together under StrictMode 2.0'
+
+# Non-interactive behaviour, as under /NonInteractive
+$env:TOOLKIT_NONINTERACTIVE = '1'
+
+# --- Toolkit-Confirm -------------------------------------------------------
+$env:TOOLKIT_CONFIRM = ''
+$r = Read-ToolkitTypedConfirmation -Word 'REPAIR' -Prompt 'Test step'
+Assert-True (($r -is [bool]) -and (-not $r)) 'Read-ToolkitTypedConfirmation returns $false when non-interactive'
+$env:TOOLKIT_CONFIRM = 'repair'
+$r = Read-ToolkitTypedConfirmation -Word 'REPAIR' -Prompt 'Test step'
+Assert-True ($r -eq $true) 'TOOLKIT_CONFIRM pre-approves the matching word'
+$r = Read-ToolkitTypedConfirmation -Word 'RESTART' -Prompt 'Other step'
+Assert-True ($r -eq $false) 'TOOLKIT_CONFIRM does not approve a different word'
+$env:TOOLKIT_CONFIRM = ''
+
+# --- Toolkit-MemoryCheck ---------------------------------------------------
+$st = Get-ToolkitMemoryStatus
+Assert-True ($st.FreeMB -gt 0 -and $st.TotalMB -ge $st.FreeMB) ('Get-ToolkitMemoryStatus: ' + $st.FreeMB + ' of ' + $st.TotalMB + ' MB free via ' + $st.Source)
+$m = Test-ToolkitFreeMemory -MinimumMB 64 -Purpose 'the test'
+Assert-True ($m.Met -and $m.Level -eq 'OK') 'Test-ToolkitFreeMemory passes a 64 MB minimum'
+$m = Test-ToolkitFreeMemory -MinimumMB 1048576 -Purpose 'the test' -Quiet
+Assert-True ((-not $m.Met) -and $m.Level -eq 'BelowMinimum') 'Test-ToolkitFreeMemory reports BelowMinimum for 1 TB, without throwing'
+
+# --- Toolkit-Activity ------------------------------------------------------
+Start-ToolkitActivity -Name 'Component test' -TotalSteps 2
+Set-ToolkitActivityStep -Step 1 -Label 'Carriage-return progress (OEM code page)'
+$ps5 = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$childCode = "[Console]::Out.WriteLine('Header line'); foreach (`$p in 10,42,100) { [Console]::Out.Write([string][char]13 + '[=====   ' + `$p + '.0%   ]'); [Console]::Out.Flush(); Start-Sleep -Milliseconds 300 }; [Console]::Out.WriteLine(''); [Console]::Out.WriteLine('The operation completed successfully.'); exit 3"
+$res = Invoke-ToolkitProcessWithActivity -FilePath $ps5 -ArgumentList @('-NoProfile', '-NonInteractive', '-Command', $childCode) -Label 'child'
+Assert-True ($res.ExitCode -eq 3) ('exit code passed through (' + $res.ExitCode + ')')
+Assert-True ($res.LastPercent -eq 100) ('percent read from CR progress (' + $res.LastPercent + ')')
+Assert-True ((@($res.Output) -contains 'Header line') -and (@($res.Output) -contains 'The operation completed successfully.')) 'normal lines kept'
+Assert-True (-not (@($res.Output) -match '%\s*\]')) 'progress bar lines not printed as output'
+
+Set-ToolkitActivityStep -Step 2 -Label 'UTF-16 output like sfc.exe'
+$childCode = "[Console]::OutputEncoding = [System.Text.Encoding]::Unicode; [Console]::Out.WriteLine('Beginning verification phase of system scan.'); foreach (`$p in 5,50,100) { [Console]::Out.Write([string][char]13 + 'Verification ' + `$p + '% complete.') }; [Console]::Out.WriteLine(''); [Console]::Out.WriteLine('Windows Resource Protection did not find any integrity violations.')"
+$res = Invoke-ToolkitProcessWithActivity -FilePath $ps5 -ArgumentList @('-NoProfile', '-NonInteractive', '-Command', $childCode) -Label 'child-utf16'
+Assert-True ($res.ExitCode -eq 0) 'UTF-16 child exit code 0'
+Assert-True (@($res.Output) -contains 'Windows Resource Protection did not find any integrity violations.') ('UTF-16 output decoded: ' + (@($res.Output) -join ' | '))
+Assert-True ($res.LastPercent -eq 100) ('UTF-16 percent read (' + $res.LastPercent + ')')
+Stop-ToolkitActivity
+Assert-True ($null -eq $script:ToolkitActivityHeartbeat) 'heartbeat runspace stopped'
+
+# --- Existing components ---------------------------------------------------
+$sb = Get-ToolkitSecureBootState
+Assert-True (-not [string]::IsNullOrEmpty($sb.Verdict)) ('Get-ToolkitSecureBootState verdict: ' + $sb.Verdict)
+Assert-True ((Get-ToolkitItemCount -Items @(1, 2, 3)) -eq 3) 'Get-ToolkitItemCount'
+$n = Invoke-ToolkitNativeCommand -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -Arguments @('/d', '/c', 'exit 7')
+Assert-True ($n.ExitCode -eq 7) 'Invoke-ToolkitNativeCommand exit code'
+
+Microsoft.PowerShell.Utility\Write-Host ''
+if ($script:Failures -gt 0) {
+    Microsoft.PowerShell.Utility\Write-Host ('Test-ToolkitComponents: ' + $script:Failures + ' failure(s)') -ForegroundColor Red
+    exit 1
+}
+Microsoft.PowerShell.Utility\Write-Host 'Test-ToolkitComponents: all checks passed' -ForegroundColor Green
+exit 0

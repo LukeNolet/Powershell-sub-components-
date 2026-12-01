@@ -36,3 +36,19 @@ jobs:
         if: always()
         shell: cmd
         run: pwsh.exe -NoProfile -ExecutionPolicy Bypass -File tools\Test-ToolkitLaunchers.ps1
+      - name: Launcher help, payload and .ps1 parse (32-bit Windows PowerShell 5.1 and 32-bit cmd.exe)
+        if: always()
+        shell: cmd
+        run: '%SystemRoot%\SysWOW64\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\Test-ToolkitLaunchers.ps1'
+      - name: Component behaviour (Windows PowerShell 5.1, 64-bit)
+        if: always()
+        shell: cmd
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\Test-ToolkitComponents.ps1
+      - name: Component behaviour (Windows PowerShell 5.1, 32-bit)
+        if: always()
+        shell: cmd
+        run: '%SystemRoot%\SysWOW64\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\Test-ToolkitComponents.ps1'
+      - name: Component behaviour (PowerShell 7)
+        if: always()
+        shell: cmd
+        run: pwsh.exe -NoProfile -ExecutionPolicy Bypass -File tools\Test-ToolkitComponents.ps1
