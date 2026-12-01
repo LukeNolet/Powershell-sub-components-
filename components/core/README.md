@@ -29,9 +29,17 @@ PowerShell, but these helpers give the right answer either way.
 | `Toolkit-CollectionStep.ps1` | 1.0.0 | `Invoke-ToolkitCollectionStep`, `New-ToolkitCoverage`, `Get-ToolkitRightsCheck`, `Add-ToolkitCoverageNote`, `Get-ToolkitCoverageSummary`, `Format-ToolkitCoverageText` | Added in 1.5.0. Runs each diagnostic step only where the session has the rights it needs (`None`, `Admin`, `System`, `User`, or `AdminForFull` / `SystemForFull` / `UserForFull`, which run anyway and are marked Partial) and keeps a coverage log: Collected, Partial, Skipped, AccessDenied or Failed, with the reason and how to get the rest (run elevated, as SYSTEM, or as the user). A failing step never stops the tool. |
 | `Toolkit-ExecutionContext.ps1` | 1.0.0 | `Get-ToolkitExecutionContext` | Who the script runs as: identity and SID, SYSTEM or elevated or standard user, the signed-in user, the current UPN, 64-bit or not, PowerShell edition, and whether it is the expected user. Remote tools often run as SYSTEM, where per-user state is not visible. |
 
+## Added in 1.5.0
+
+| File | Version | Functions | In short |
+| --- | --- | --- | --- |
+| `Toolkit-RegistrySnapshot.ps1` | 1.0.0 | `Get-ToolkitRegistrySnapshot -Path -MaxDepth -MaxKeys` | Flattens a registry tree into rows (`KeyPath`, `ValueName`, `ValueData`) for a CSV or JSON report. Returns `Present`, `Rows` and `DeniedKeys`: keys the session could not open are counted, not hidden, so a caller can mark its step Partial. Depth and key limits keep big trees bounded. |
+
+`Toolkit-CollectionStep.ps1` (above) is also new in 1.5.0.
+
 ## Changes
 
-- 1.5.0: CollectionStep added (from the Intune MDM diagnostic tool).
+- 1.5.0: CollectionStep and RegistrySnapshot added (from the Intune MDM diagnostic tool).
 - 1.4.0: BoundedCommand, HResult, RegistryTree and ExecutionContext added (from the Intune MDM diagnostic tool).
 - 1.3.1: 1.1.0 adds the 64-bit registry helpers.
 - 1.0.0: first version, from the Event Viewer and Audit Mode tools.
