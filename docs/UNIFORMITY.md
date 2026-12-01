@@ -3,7 +3,8 @@
 Which shared component each tool uses, and which tool-local helpers still do a similar
 job and why they stay. Re-audited on 2026-12-01 against the `main` branch of all five
 tool repositories, after Event Viewer 2.7.0, Secure Boot 4.1.0, Audit Mode 3.3.0,
-DiskCheck 3.1.0 and Repair Toolkit 2.1.1 merged. "Adopted" means the tool carries a
+DiskCheck 3.1.0 and Repair Toolkit 2.1.1 merged. The Intune MDM Diagnostic column was
+added with shared 1.4.0 (tool 1.0.0). "Adopted" means the tool carries a
 verbatim copy and embeds it through `tools/sync-components.mjs`; each tool's pull
 request checks prove the copy is unchanged with `tools/check-shared-drift.mjs`.
 
@@ -12,23 +13,61 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 
 ## Which tool uses which component
 
-| Component | Event Viewer | Secure Boot | Audit Mode | Repair | DiskCheck |
-| --- | --- | --- | --- | --- | --- |
-| `core/Toolkit-SafeHelpers.ps1` | yes | yes | yes | yes | yes |
-| `console/Toolkit-SessionGuards.ps1` | yes | yes | yes | yes | yes |
-| `console/Toolkit-ScrollbackReplay.ps1` | yes | yes | yes | yes | yes |
-| `console/Toolkit-Activity.ps1` | yes | yes | yes | yes | yes |
-| `console/Toolkit-Confirm.ps1` | yes | yes | yes | yes | no (read-only tool, nothing to confirm) |
-| `console/Toolkit-TimedChoice.ps1` | no (see below) | no | no | no (see below) | no |
-| `system/Toolkit-MemoryCheck.ps1` | yes | yes | yes | yes | yes |
-| `logging/Toolkit-Log.ps1` | no (writes its own report files) | yes | yes | no (see below) | yes |
-| `io/Toolkit-OutputDir.ps1` | yes | no | no | no | no |
-| `system/Toolkit-OsInfo.ps1` | no (see below) | yes | no (see below) | yes | no |
-| `system/Toolkit-PendingReboot.ps1` | yes | yes | yes | yes | no |
-| `system/Toolkit-PowerSource.ps1` | no | yes | no | yes | no |
-| `system/Toolkit-UpdateHistory.ps1` | yes (the origin) | no | no | no | no |
-| `security/Toolkit-BitLockerStatus.ps1` | yes (since 2.7.1) | yes | no (see below) | yes | yes |
-| `secureboot/Toolkit-SecureBootStatus.ps1` | yes | no (full audit is its own) | no | no | no |
+| Component | Event Viewer | Secure Boot | Audit Mode | Repair | DiskCheck | Intune MDM |
+| --- | --- | --- | --- | --- | --- | --- |
+| `core/Toolkit-SafeHelpers.ps1` | yes | yes | yes | yes | yes | yes |
+| `console/Toolkit-SessionGuards.ps1` | yes | yes | yes | yes | yes | yes |
+| `console/Toolkit-ScrollbackReplay.ps1` | yes | yes | yes | yes | yes | yes |
+| `console/Toolkit-Activity.ps1` | yes | yes | yes | yes | yes | yes |
+| `console/Toolkit-Confirm.ps1` | yes | yes | yes | yes | no (read-only tool, nothing to confirm) | yes |
+| `console/Toolkit-TimedChoice.ps1` | no (see below) | no | no | no (see below) | no | yes (device type and mode prompts) |
+| `system/Toolkit-MemoryCheck.ps1` | yes | yes | yes | yes | yes | yes |
+| `logging/Toolkit-Log.ps1` | no (writes its own report files) | yes | yes | no (see below) | yes | yes |
+| `io/Toolkit-OutputDir.ps1` | yes | no | no | no | no | no (fixed ProgramData folder locked to Administrators) |
+| `system/Toolkit-OsInfo.ps1` | no (see below) | yes | no (see below) | yes | no | yes |
+| `system/Toolkit-PendingReboot.ps1` | yes | yes | yes | yes | no | yes |
+| `system/Toolkit-PowerSource.ps1` | no | yes | no | yes | no | no |
+| `system/Toolkit-UpdateHistory.ps1` | yes (the origin) | no | no | no | no | yes |
+| `security/Toolkit-BitLockerStatus.ps1` | yes (since 2.7.1) | yes | no (see below) | yes | yes | yes |
+| `secureboot/Toolkit-SecureBootStatus.ps1` | yes | no (full audit is its own) | no | no | no | yes |
+| `core/Toolkit-BoundedCommand.ps1` | no | no | no | no | no | yes (the origin) |
+| `core/Toolkit-HResult.ps1` | no | no | no | no | no | yes (the origin) |
+| `core/Toolkit-RegistryTree.ps1` | no | no | no | no | no | yes (the origin) |
+| `core/Toolkit-ExecutionContext.ps1` | no | no | no | no | no | yes (the origin) |
+| `events/Toolkit-EventRecency.ps1` | no | no | no | no | no | yes (the origin) |
+| `identity/Toolkit-Dsregcmd.ps1` | no | no | no | no | no | yes (the origin) |
+| `security/Toolkit-CertificateKey.ps1` | no | no | no | no | no | yes (the origin) |
+| `security/Toolkit-LocalAdmins.ps1` | no | no | no | no | no | yes (the origin) |
+| `system/Toolkit-TpmStatus.ps1` | no | no | no | no | no | yes (the origin) |
+| `system/Toolkit-TimeSync.ps1` | no | no | no | no | no | yes (the origin) |
+| `system/Toolkit-ComponentHealth.ps1` | no | no | no | no | no | yes (the origin) |
+| `network/Toolkit-EndpointTest.ps1` | no | no | no | no | no | yes (the origin) |
+| `cloud/Toolkit-GraphRequest.ps1` | no | no | no | no | no | yes (the origin) |
+| `io/Toolkit-Sanitize.ps1` | no | no | no | no | no | yes (the origin) |
+| `io/Toolkit-EvidenceFolder.ps1` | no | no | no | no | no | yes (the origin) |
+| `system/Toolkit-ServiceState.ps1` | no | no | no | no | no | yes (the origin) |
+| `system/Toolkit-ScheduledTaskState.ps1` | no | no | no | no | no | yes (the origin) |
+| `apps/Toolkit-AppxState.ps1` | no | no | no | no | no | yes (the origin) |
+
+## Why 1.4.0 added eighteen components at once
+
+The Intune MDM Diagnostic tool was built in December 2026 and needed a lot of plumbing
+no shared component covered yet: commands that can hang (`dsregcmd`, `nltest`, `w32tm`,
+`sc`), Windows error codes stored as signed decimals, registry keys that must say
+whether they are missing or unreadable, `dsregcmd /status` parsing, service, scheduled
+task, Store app, TPM, time and component store state, endpoint tests, event recency
+labels, Microsoft Graph paging and throttling, and report sanitizing. Each of these is
+needed again by any later diagnostic tool (a Windows Update, Defender or network
+diagnostic would reuse most of them), so they were written once here, with the
+`Toolkit` prefix, and the tool embeds them like every other component. Only code that
+knows about Intune itself (enrollment keys, OMADM accounts, the classification rules,
+the remediation plan, the AI report) stayed in the tool.
+
+The other five tools do not use them yet. Candidates for a later pass: Event Viewer's
+recency labels and sanitizer (`events/Toolkit-EventRecency.ps1`, `io/Toolkit-Sanitize.ps1`
+came from the same rules), and Repair Toolkit's DISM / SFC result parsing
+(`system/Toolkit-ComponentHealth.ps1`). Each adoption is its own pull request in that
+tool, with its own tests.
 
 ## Local helpers that stay, and why
 
@@ -44,13 +83,16 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | Audit Mode | `Get-OsAndAuditState` | Also reads `ImageState`, `AuditBoot` and the Sysprep generalization state. |
 | Audit Mode | `Get-FixedVolumeBitLockerState`, `Test-AllFixedVolumesDecrypted` | Sysprep needs every fixed volume decrypted, not only the system drive. |
 | DiskCheck | `Get-SystemDriveBitLockerSummary` | A short formatter over `Get-ToolkitBitLockerState`. |
+| Intune MDM | `Get-ImdServiceInventory`, `Get-ImdScheduledTaskInventory`, `Get-ImdCompanyPortalState` | Thin wrappers over the shared service, task and Appx components that add the Intune meaning (Intune Management Extension not installed is normal, task to enrollment GUID, Company Portal for the intended user). |
+| Intune MDM | `Get-ImdOutputRoot` | Reports must go to `%ProgramData%` locked to Administrators and SYSTEM, not next to the script, so `Resolve-ToolkitWritableDir` does not fit. |
 
 ## Typed words in use
 
 | Word | Where |
 | --- | --- |
-| `REPAIR` | Repair: DISM RestoreHealth with SFC, component store cleanup |
-| `RESTART` | Repair: scheduled restart |
+| `REPAIR` | Repair: DISM RestoreHealth with SFC, component store cleanup. Intune MDM: start a stopped service, reset Company Portal, DISM RestoreHealth with SFC when damage was found |
+| `RESTART` | Repair: scheduled restart. Intune MDM: restart in 5 minutes when one is pending |
+| `ENROLL` | Intune MDM: run the existing auto-enrollment task once and watch for event 75 / 76 |
 | `APPLY` | Secure Boot: registry staging and the servicing task |
 | `SUSPEND` | Secure Boot: BitLocker suspension before the certificate update |
 | `SYSPREP` | Audit Mode: reseal with `/oobe` |
@@ -59,7 +101,7 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 
 ## Launcher and checks
 
-All five tools use the `LAUNCHER v1` block, the verify tooling and the same
+All six tools use the `LAUNCHER v1` block, the verify tooling and the same
 `.gitattributes` from this repository. The workflow template runs the static checks,
 the embedded-copy check, the drift check against this repository, and the Windows
 launcher checks under Windows PowerShell 5.1 (64-bit and 32-bit) and PowerShell 7.
@@ -69,5 +111,7 @@ launcher checks under Windows PowerShell 5.1 (64-bit and 32-bit) and PowerShell 
 Event triage and the AI report (Event Viewer), DISM source discovery and error
 decoding (Repair), Appx and Autopilot checks and Sysprep error decoding (Audit Mode),
 Secure Boot staging, task and certificate inventory (Secure Boot), and disk, volume and
-storage-event checks (DiskCheck). These have one caller each, so sharing them would add
+storage-event checks (DiskCheck), and enrollment registry, OMADM account, MDM
+certificate, Autopilot and ESP checks, the failure classification, the staged
+remediation plan and the AI report (Intune MDM). These have one caller each, so sharing them would add
 copies without removing any.

@@ -4,6 +4,52 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.4.0] - 2026-12-01
+
+Eighteen new read-only diagnostic components, first written for the new Intune MDM
+Diagnostic tool and moved here so later tools reuse them instead of rewriting them.
+No existing component changed, so no other tool has to re-sync.
+
+### Added
+- `core/Toolkit-BoundedCommand.ps1` 1.0.0: `Invoke-ToolkitBoundedCommand` runs a console
+  program with a hard time limit and stops it when the limit passes.
+- `core/Toolkit-HResult.ps1` 1.0.0: signed / unsigned decimal and hex to `0xXXXXXXXX`,
+  codes found in text, names for Microsoft-documented MDM enrollment, device
+  registration, Win32 and NTSTATUS codes.
+- `core/Toolkit-RegistryTree.ps1` 1.0.0: key state Present / Empty / MissingKey /
+  AccessDenied / Error in the 64-bit view, a bounded tree walk, GUID key helpers.
+- `core/Toolkit-ExecutionContext.ps1` 1.0.0: SYSTEM, elevated or standard user, the
+  signed-in user and UPN, and whether it is the expected user.
+- `events/Toolkit-EventRecency.ps1` 1.0.0: ONGOING / RECENT / QUIET / HISTORICAL labels
+  (same thresholds as the Event Viewer tool), provider + ID signatures, channel list.
+- `identity/Toolkit-Dsregcmd.ps1` 1.0.0: `dsregcmd /status` with a 90-second limit,
+  field parsing, join type and run-context notes.
+- `security/Toolkit-CertificateKey.ps1` 1.0.0: can this session use a certificate's
+  private key (signs a fixed hash, nothing exported).
+- `security/Toolkit-LocalAdmins.ps1` 1.0.0: local Administrators by SID, with an ADSI
+  fallback for unresolvable members.
+- `system/Toolkit-TpmStatus.ps1`, `system/Toolkit-TimeSync.ps1`,
+  `system/Toolkit-ServiceState.ps1`, `system/Toolkit-ScheduledTaskState.ps1`,
+  `system/Toolkit-ComponentHealth.ps1` 1.0.0: TPM, clock and time source, one service
+  with an assessment, the tasks under a task folder, DISM / SFC / CBS results and
+  System32 file signatures.
+- `network/Toolkit-EndpointTest.ps1` 1.0.0: TCP, TLS (certificate result recorded,
+  never bypassed), HTTP reachability and proxy settings.
+- `cloud/Toolkit-GraphRequest.ps1` 1.0.0: Microsoft Graph GET with paging and
+  `Retry-After` back-off.
+- `apps/Toolkit-AppxState.ps1` 1.0.0: Store app state for one or all users, through
+  Windows PowerShell 5.1.
+- `io/Toolkit-Sanitize.ps1` 1.0.0: stable tokens for e-mail addresses, names, SIDs,
+  GUIDs, thumbprints, IP addresses and profile folders; sanitized folder copies.
+- `io/Toolkit-EvidenceFolder.ps1` 1.0.0: lock the tool's output folder to Administrators
+  and SYSTEM, and ZIP a folder.
+- New folders `apps/`, `cloud/`, `events/`, `identity/` and `network/`, each with a README.
+- `tools/Test-ToolkitComponents.ps1` 1.2.0 tests every new component on the Windows
+  runners (64-bit and 32-bit Windows PowerShell 5.1, PowerShell 7).
+- Typed word `ENROLL` (re-run an existing MDM enrollment task) in the standard list.
+- `docs/UNIFORMITY.md`: Intune MDM Diagnostic column, why these components were added
+  together, and the candidates for adoption by the other tools.
+
 ## [1.3.6] - 2026-12-01
 
 Final re-audit. Every tool must copy `console/Toolkit-Activity.ps1` and run
