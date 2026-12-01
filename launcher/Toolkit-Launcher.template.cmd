@@ -254,6 +254,474 @@ goto :eof
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
+# Shared components are embedded below by: node tools/sync-components.mjs
+# >>> COMPONENT components/core/Toolkit-SafeHelpers.ps1
+# ============================================================================
+# Component : Toolkit-SafeHelpers
+# Version   : 1.0.0
+# Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
+# Depends on: nothing
+# Purpose   : Small StrictMode-safe building blocks used by every tool.
+#               Get-ToolkitSafeProperty     - read a property without throwing
+#               Get-ToolkitItemCount        - count $null / scalar / array safely
+#               Invoke-ToolkitNativeCommand - run an .exe, capture stdout+stderr
+#                                             and the exit code without PS 5.1
+#                                             NativeCommandError under
+#                                             ErrorActionPreference = Stop
+#               Test-ToolkitAdministrator   - elevated token check
+#               Test-ToolkitInteractiveSession - safe to prompt the user?
+#               Get-ToolkitRegValue         - read one registry value or a default
+# Source    : Windows11-EventViewer-Diagnostic v2.5.0 (Common-Helpers.ps1),
+#             and Audit Mode v3.1.0 (Get-RegVal), renamed with the Toolkit-
+#             prefix. Behaviour is unchanged.
+# ============================================================================
+Set-StrictMode -Version 2.0
+
+function Get-ToolkitSafeProperty {
+    param(
+        [Parameter(Mandatory = $false)]
+        $InputObject,
+        [Parameter(Mandatory = $true)]
+        [string]$PropertyName,
+        [Parameter(Mandatory = $false)]
+        $DefaultValue = $null
+    )
+    if ($null -eq $InputObject) { return $DefaultValue }
+    $prop = $InputObject.PSObject.Properties[$PropertyName]
+    if ($null -eq $prop) { return $DefaultValue }
+    if ($null -eq $prop.Value) { return $DefaultValue }
+    return $prop.Value
+}
+
+function Get-ToolkitItemCount {
+    param(
+        [Parameter(Mandatory = $false)]
+        $Items
+    )
+    if ($null -eq $Items) { return 0 }
+    if ($Items -is [System.Array]) { return $Items.Count }
+    if ($Items -is [System.Collections.ICollection]) { return $Items.Count }
+    return 1
+}
+
+function Invoke-ToolkitNativeCommand {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$FilePath,
+        [Parameter(Mandatory = $false)]
+        [string[]]$Arguments = @()
+    )
+    $prevEap = $ErrorActionPreference
+    $lines = New-Object System.Collections.Generic.List[string]
+    $code = -1
+    try {
+        $ErrorActionPreference = 'Continue'
+        $rawOut = @(& $FilePath @Arguments 2>&1)
+        $code = $LASTEXITCODE
+        foreach ($item in $rawOut) {
+            if ($null -ne $item) {
+                $lines.Add([string]$item)
+            }
+        }
+    } catch {
+        $lines.Add($_.Exception.Message)
+        if ($code -eq 0 -or $code -eq -1) { $code = 1 }
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
+    return [PSCustomObject]@{
+        ExitCode = $code
+        Output   = @($lines.ToArray())
+    }
+}
+
+function Test-ToolkitAdministrator {
+    try {
+        $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $principal = New-Object Security.Principal.WindowsPrincipal($id)
+        return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    } catch {
+        return $false
+    }
+}
+
+function Test-ToolkitInteractiveSession {
+    if ($env:TOOLKIT_NONINTERACTIVE -eq '1') { return $false }
+    try {
+        if (-not [Environment]::UserInteractive) { return $false }
+        if ([Console]::IsInputRedirected) { return $false }
+        return $true
+    } catch {
+        return $false
+    }
+}
+
+function Get-ToolkitRegValue {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path,
+        [Parameter(Mandatory = $true)]
+        [string]$Name,
+        [Parameter(Mandatory = $false)]
+        $DefaultValue = $null
+    )
+    if (-not (Test-Path -LiteralPath $Path)) { return $DefaultValue }
+    try {
+        $item = Get-ItemProperty -LiteralPath $Path -Name $Name -ErrorAction SilentlyContinue
+        return (Get-ToolkitSafeProperty -InputObject $item -PropertyName $Name -DefaultValue $DefaultValue)
+    } catch {
+        return $DefaultValue
+    }
+}
+# <<< COMPONENT components/core/Toolkit-SafeHelpers.ps1
+# >>> COMPONENT components/console/Toolkit-Confirm.ps1
+# ============================================================================
+# Component : Toolkit-Confirm
+# Version   : 1.0.1
+# Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
+# Depends on: optional console/Toolkit-Activity.ps1 (title and taskbar show
+#             WAITING FOR INPUT while the prompt is open)
+# Purpose   : Typed-word confirmation for actions that could cause problems on
+#             the system (repairs, reboots, policy or firmware changes, Sysprep,
+#             BitLocker suspension). The operator must type a caller-chosen word
+#             such as REPAIR or RESTART and press ENTER. A single stray key,
+#             ENTER on its own, or a timeout never confirms.
+#               Read-ToolkitTypedConfirmation - returns $true or $false
+#
+# Rules
+#   - Returns a plain [bool]. $true only when the typed text equals -Word
+#     (case-insensitive, surrounding spaces ignored).
+#   - ESC, an empty ENTER, a timeout, or -MaxAttempts wrong answers return
+#     $false. Ctrl+C keeps its normal meaning (stops the script).
+#   - Non-interactive runs (-NonInteractive $true, TOOLKIT_NONINTERACTIVE=1,
+#     redirected input, no console) return $false, so unattended runs skip
+#     risky steps by default. To pre-approve one step in an unattended run, set
+#     the environment variable TOOLKIT_CONFIRM to the same word before starting
+#     the tool (for example: set TOOLKIT_CONFIRM=REPAIR). Only that word is
+#     approved; any other risky step is still skipped.
+#   - Keys typed before the prompt appeared are discarded first, so type-ahead
+#     cannot answer it.
+#   - The prompt and the outcome are written with Write-Host, so they appear in
+#     the log, the transcript and the scrollback replay. The typed text itself
+#     is echoed on screen only.
+# ============================================================================
+Set-StrictMode -Version 2.0
+
+function Test-ToolkitConfirmConsole {
+    if ($env:TOOLKIT_NONINTERACTIVE -eq '1') { return $false }
+    try {
+        if (-not [Environment]::UserInteractive) { return $false }
+        if ([Console]::IsInputRedirected) { return $false }
+        [void][Console]::KeyAvailable
+        return $true
+    } catch {
+        return $false
+    }
+}
+
+function Read-ToolkitTypedConfirmation {
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidatePattern('^[A-Za-z0-9]{3,24}$')]
+        [string]$Word,
+
+        [Parameter(Mandatory = $true)]
+        [Alias('Action')]
+        [string]$Prompt,
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyCollection()]
+        [string[]]$Details = @(),
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(0, 3600)]
+        [int]$TimeoutSeconds = 300,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 10)]
+        [int]$MaxAttempts = 3,
+
+        [Parameter(Mandatory = $false)]
+        [bool]$NonInteractive = $false
+    )
+
+    $wordUpper = $Word.ToUpperInvariant()
+    $rule = '----------------------------------------------------------------------------'
+
+    $interactive = (-not $NonInteractive) -and (Test-ToolkitConfirmConsole)
+    if (-not $interactive) {
+        $pre = [string]$env:TOOLKIT_CONFIRM
+        if (-not [string]::IsNullOrWhiteSpace($pre) -and $pre.Trim().ToUpperInvariant() -eq $wordUpper) {
+            Write-Host ('[CONFIRMED] ' + $Prompt + ' (pre-approved: TOOLKIT_CONFIRM=' + $wordUpper + ')') -ForegroundColor Yellow
+            return $true
+        }
+        Write-Host ('[SKIPPED] ' + $Prompt) -ForegroundColor Yellow
+        Write-Host ('          This step needs the typed word ' + $wordUpper + ' and the run is non-interactive.') -ForegroundColor Yellow
+        Write-Host ('          To allow it unattended, set TOOLKIT_CONFIRM=' + $wordUpper + ' before starting the tool.') -ForegroundColor Yellow
+        return $false
+    }
+
+    Write-Host ''
+    Write-Host $rule -ForegroundColor Yellow
+    Write-Host ' CONFIRMATION REQUIRED' -ForegroundColor Yellow
+    Write-Host (' ' + $Prompt) -ForegroundColor White
+    foreach ($d in @($Details)) {
+        if (-not [string]::IsNullOrWhiteSpace($d)) { Write-Host ('   - ' + $d) -ForegroundColor Gray }
+    }
+    Write-Host $rule -ForegroundColor Yellow
+
+    $waitCmd = Get-Command -Name Set-ToolkitActivityWaiting -CommandType Function -ErrorAction SilentlyContinue
+    if ($null -ne $waitCmd) { try { Set-ToolkitActivityWaiting -Waiting $true } catch {} }
+    try {
+        return (Read-ToolkitConfirmAttempts -WordUpper $wordUpper -Prompt $Prompt -TimeoutSeconds $TimeoutSeconds -MaxAttempts $MaxAttempts)
+    } finally {
+        if ($null -ne $waitCmd) { try { Set-ToolkitActivityWaiting -Waiting $false } catch {} }
+    }
+}
+
+function Read-ToolkitConfirmAttempts {
+    param(
+        [string]$WordUpper,
+        [string]$Prompt,
+        [int]$TimeoutSeconds,
+        [int]$MaxAttempts
+    )
+    $attempt = 0
+    while ($attempt -lt $MaxAttempts) {
+        $attempt++
+        $hint = ' Type ' + $wordUpper + ' and press ENTER to continue. ESC or ENTER alone cancels'
+        if ($TimeoutSeconds -gt 0) { $hint += ' (cancels after ' + $TimeoutSeconds + 's)' }
+        Write-Host ($hint + '.') -ForegroundColor Yellow
+        $answer = Read-ToolkitConfirmLine -TimeoutSeconds $TimeoutSeconds -Label ('Type ' + $wordUpper + ': ')
+        if ($null -eq $answer) {
+            Write-Host '[CANCELLED] No confirmation given. The step was skipped.' -ForegroundColor Yellow
+            return $false
+        }
+        $clean = $answer.Trim()
+        if ($clean.Length -eq 0) {
+            Write-Host '[CANCELLED] Nothing was typed. The step was skipped.' -ForegroundColor Yellow
+            return $false
+        }
+        if ($clean.ToUpperInvariant() -eq $wordUpper) {
+            Write-Host ('[CONFIRMED] ' + $Prompt) -ForegroundColor Green
+            return $true
+        }
+        $left = $MaxAttempts - $attempt
+        if ($left -gt 0) {
+            Write-Host ('[WARN] That does not match ' + $wordUpper + '. ' + $left + ' attempt(s) left.') -ForegroundColor Yellow
+        }
+    }
+    Write-Host '[CANCELLED] The word did not match. The step was skipped.' -ForegroundColor Yellow
+    return $false
+}
+
+# Reads one line with ESC-to-cancel and an optional timeout. Returns the typed
+# text, or $null on ESC / timeout. Falls back to Read-Host when the console key
+# APIs are not available (for example in the PowerShell ISE).
+function Read-ToolkitConfirmLine {
+    param(
+        [int]$TimeoutSeconds = 0,
+        [string]$Label = '> '
+    )
+    try {
+        while ([Console]::KeyAvailable) { [void][Console]::ReadKey($true) }
+    } catch {
+        try { return [string](Read-Host $Label.TrimEnd(':', ' ')) } catch { return $null }
+    }
+
+    [Console]::Write($Label)
+    $sb = New-Object System.Text.StringBuilder
+    $deadline = $null
+    if ($TimeoutSeconds -gt 0) { $deadline = (Get-Date).AddSeconds($TimeoutSeconds) }
+    while ($true) {
+        if (-not [Console]::KeyAvailable) {
+            if ($null -ne $deadline -and (Get-Date) -ge $deadline) {
+                [Console]::WriteLine('')
+                return $null
+            }
+            Start-Sleep -Milliseconds 50
+            continue
+        }
+        $k = [Console]::ReadKey($true)
+        if ($k.Key -eq [ConsoleKey]::Enter) {
+            [Console]::WriteLine('')
+            return $sb.ToString()
+        }
+        if ($k.Key -eq [ConsoleKey]::Escape) {
+            [Console]::WriteLine('')
+            return $null
+        }
+        if ($k.Key -eq [ConsoleKey]::Backspace) {
+            if ($sb.Length -gt 0) {
+                [void]$sb.Remove($sb.Length - 1, 1)
+                [Console]::Write(([string][char]8 + ' ' + [string][char]8))
+            }
+            continue
+        }
+        $ch = $k.KeyChar
+        if ([int]$ch -ge 32 -and [int]$ch -lt 127 -and $sb.Length -lt 64) {
+            [void]$sb.Append($ch)
+            [Console]::Write([string]$ch)
+        }
+    }
+}
+# <<< COMPONENT components/console/Toolkit-Confirm.ps1
+# >>> COMPONENT components/system/Toolkit-MemoryCheck.ps1
+# ============================================================================
+# Component : Toolkit-MemoryCheck
+# Version   : 1.0.0
+# Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
+# Depends on: nothing (read-only)
+# Purpose   : Free-RAM check before a tool starts heavy work. It WARNS and
+#             returns an object; it never blocks or exits. The caller decides
+#             what to do with the result.
+#               Get-ToolkitMemoryStatus - available / total physical memory and
+#                                         available commit, in MB
+#               Test-ToolkitFreeMemory  - compare with a minimum (and optional
+#                                         recommended) value and print one line
+#
+# Data source: Win32_OperatingSystem (FreePhysicalMemory = physical memory
+# "currently unused and available", TotalVisibleMemorySize, and
+# FreeVirtualMemory = virtual memory currently unused and available). WMI
+# reports all three in kilobytes. Fallbacks: Get-WmiObject (Windows PowerShell 5.1) and
+# Microsoft.VisualBasic.Devices.ComputerInfo.
+#
+# Thresholds are per tool. The values in README.md are toolkit guidance from
+# testing, not Microsoft-published requirements (Windows 11 itself requires
+# 4 GB of installed RAM).
+# ============================================================================
+Set-StrictMode -Version 2.0
+
+function Get-ToolkitMemoryStatus {
+    [CmdletBinding()]
+    param()
+    $result = [ordered]@{
+        FreeMB        = -1
+        TotalMB       = -1
+        FreePercent   = -1
+        CommitFreeMB  = -1
+        Source        = ''
+        Error         = ''
+    }
+
+    $os = $null
+    try {
+        $os = Get-CimInstance -ClassName Win32_OperatingSystem -OperationTimeoutSec 20 -ErrorAction Stop
+        $result.Source = 'Win32_OperatingSystem (CIM)'
+    } catch {
+        $result.Error = $_.Exception.Message
+        if (Get-Command -Name Get-WmiObject -ErrorAction SilentlyContinue) {
+            try {
+                $os = Get-WmiObject -Class Win32_OperatingSystem -ErrorAction Stop
+                $result.Source = 'Win32_OperatingSystem (WMI)'
+                $result.Error = ''
+            } catch {
+                $result.Error = $_.Exception.Message
+            }
+        }
+    }
+
+    if ($null -ne $os) {
+        try {
+            $result.FreeMB  = [int64][Math]::Floor([double]$os.FreePhysicalMemory / 1024)
+            $result.TotalMB = [int64][Math]::Floor([double]$os.TotalVisibleMemorySize / 1024)
+            $p = $os.PSObject.Properties['FreeVirtualMemory']
+            if ($null -ne $p -and $null -ne $p.Value) {
+                $result.CommitFreeMB = [int64][Math]::Floor([double]$p.Value / 1024)
+            }
+        } catch {
+            $result.Error = $_.Exception.Message
+            $result.FreeMB = -1
+        }
+    }
+
+    if ($result.FreeMB -lt 0 -or $result.TotalMB -le 0) {
+        try {
+            Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction Stop
+            $ci = New-Object Microsoft.VisualBasic.Devices.ComputerInfo
+            $result.FreeMB  = [int64][Math]::Floor([double]$ci.AvailablePhysicalMemory / 1MB)
+            $result.TotalMB = [int64][Math]::Floor([double]$ci.TotalPhysicalMemory / 1MB)
+            $result.Source  = 'Microsoft.VisualBasic.Devices.ComputerInfo'
+            $result.Error   = ''
+        } catch {
+            if ([string]::IsNullOrEmpty($result.Error)) { $result.Error = $_.Exception.Message }
+        }
+    }
+
+    if ($result.FreeMB -ge 0 -and $result.TotalMB -gt 0) {
+        $result.FreePercent = [int][Math]::Round(100.0 * $result.FreeMB / $result.TotalMB)
+    }
+    return [PSCustomObject]$result
+}
+
+function Test-ToolkitFreeMemory {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateRange(64, 1048576)]
+        [int]$MinimumMB,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(0, 1048576)]
+        [int]$RecommendedMB = 0,
+
+        [Parameter(Mandatory = $false)]
+        [string]$Purpose = 'this tool',
+
+        [Parameter(Mandatory = $false)]
+        [switch]$Quiet
+    )
+    $st = Get-ToolkitMemoryStatus
+    $rec = [Math]::Max($RecommendedMB, $MinimumMB)
+
+    $level = 'OK'
+    $met = $true
+    $msg = ''
+    if ($st.FreeMB -lt 0) {
+        $level = 'Unknown'
+        $why = ([string]$st.Error -split "`r?`n")[0]
+        $msg = 'Free memory could not be read (' + $why + '); continuing without the memory check.'
+    } elseif ($st.TotalMB -lt $MinimumMB) {
+        $level = 'BelowMinimum'
+        $met = $false
+        $msg = 'This PC has ' + $st.TotalMB + ' MB of RAM in total, less than the ' + $MinimumMB + ' MB that ' + $Purpose + ' needs. It may run very slowly or fail.'
+    } elseif ($st.FreeMB -lt $MinimumMB) {
+        $level = 'BelowMinimum'
+        $met = $false
+        $msg = 'Only ' + $st.FreeMB + ' MB of ' + $st.TotalMB + ' MB RAM is free; ' + $Purpose + ' needs at least ' + $MinimumMB + ' MB. Close other programs (browsers, games, virtual machines) or restart, then run it again.'
+    } elseif ($st.FreeMB -lt $rec) {
+        $level = 'Low'
+        $msg = [string]$st.FreeMB + ' MB of ' + $st.TotalMB + ' MB RAM is free, below the ' + $rec + ' MB recommended for ' + $Purpose + '. It will run but may be slow.'
+    } else {
+        $msg = [string]$st.FreeMB + ' MB of ' + $st.TotalMB + ' MB RAM is free (minimum ' + $MinimumMB + ' MB).'
+    }
+
+    if (-not $Quiet) {
+        switch ($level) {
+            'OK'           { Write-Host ('[PASS] Memory: ' + $msg) -ForegroundColor Green }
+            'Low'          { Write-Host ('[WARN] Memory: ' + $msg) -ForegroundColor Yellow }
+            'BelowMinimum' { Write-Host ('[WARN] Memory: ' + $msg) -ForegroundColor Yellow }
+            default        { Write-Host ('[INFO] Memory: ' + $msg) -ForegroundColor Gray }
+        }
+    }
+
+    return [PSCustomObject]@{
+        FreeMB        = $st.FreeMB
+        TotalMB       = $st.TotalMB
+        CommitFreeMB  = $st.CommitFreeMB
+        MinimumMB     = $MinimumMB
+        RecommendedMB = $rec
+        Met           = $met
+        Level         = $level
+        Message       = $msg
+        Source        = $st.Source
+    }
+}
+# <<< COMPONENT components/system/Toolkit-MemoryCheck.ps1
+
+
 Write-Host ($env:TOOL_NAME + ' v' + $env:TOOL_VERSION + ' (' + $env:TOOLKIT_PS_ENGINE + ', launcher v' + $env:TOOLKIT_LAUNCHER_VERSION + ')')
 Write-Host ('  NonInteractive=' + $env:TOOLKIT_NONINTERACTIVE + ' NoLog=' + $env:TOOLKIT_NO_LOG + ' AllowScroll=' + $env:TOOLKIT_ALLOW_SCROLL + ' ForcePS5=' + $env:TOOLKIT_FORCE_PS5)
 Write-Host ('  Tool switches:' + $env:TOOLKIT_TOOL_ARGS)
@@ -265,6 +733,10 @@ if ($env:TOOLKIT_SW_Fail -eq '1') {
 }
 if ($env:TOOLKIT_SW_Warn -eq '1') {
     Write-Host '[WARN] Demo warning (/Warn). Warnings still exit 0.' -ForegroundColor Yellow
+}
+$mem = Test-ToolkitFreeMemory -MinimumMB 64 -Purpose 'the template'
+if (Read-ToolkitTypedConfirmation -Word 'APPLY' -Prompt 'Demo risky step (does nothing)') {
+    Write-Host '[INFO] Demo risky step confirmed.'
 }
 Write-Host '[PASS] Template payload finished.' -ForegroundColor Green
 $global:TOOLKIT_EXIT_CODE = 0

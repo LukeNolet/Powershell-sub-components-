@@ -52,7 +52,8 @@ an AI Studio project or a chat is a copy and may be stale.
 - Any step that could cause problems on the system asks for a typed word through
   `Read-ToolkitTypedConfirmation`: `REPAIR` (DISM, SFC, cleanup), `RESTART` (reboot),
   `APPLY` (policy, registry, Secure Boot changes), `SYSPREP` (generalize), `SUSPEND`
-  (BitLocker suspension). Never replace this with a Y/N prompt or a default of Yes.
+  (BitLocker suspension), `CONTINUE` (go on despite a warning). Keep `CONTINUE` separate
+  from the action word so pre-approving one never approves the other. Never replace this with a Y/N prompt or a default of Yes.
 - Check free memory at start with `Test-ToolkitFreeMemory` using the values in
   `README.md`. It warns; it does not block.
 - Read-only checks never write to the registry, the power plan, BCD or services.

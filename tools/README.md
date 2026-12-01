@@ -9,6 +9,7 @@ the tool repo unchanged:
 | `tools/sync-launcher.mjs` | `tools/sync-launcher.mjs` | Rewrites the launcher block in every launcher file; `--sums` also refreshes SHA256SUMS |
 | `tools/Test-ToolkitLaunchers.ps1` | `tools/Test-ToolkitLaunchers.ps1` | Windows checks under PowerShell 5.1 and 7 |
 | `launcher/launcher-block.cmd` | `tools/launcher-block.cmd` | The canonical launcher block |
+| `tools/sync-components.mjs` | `tools/sync-components.mjs` | Embeds `components/shared/*.ps1` into each launcher payload; `--check` fails on drift |
 | `tools/workflow-template/verify-toolkit.yml` | `.github/workflows/verify-toolkit.yml` | Runs both checks on each PR and on pushes to main |
 
 ## toolkit.json

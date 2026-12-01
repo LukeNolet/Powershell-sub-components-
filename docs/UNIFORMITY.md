@@ -42,7 +42,8 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | AC or battery power | `system/Toolkit-PowerSource.ps1` | Secure Boot (`Get-PowerSourceStatus`, did not count "fully charged" as AC), Repair (`Test-PowerAndDisk`) |
 | BitLocker state | `security/Toolkit-BitLockerStatus.ps1` | Secure Boot (`Get-BitLockerStatusFromCim`, `-FromModule`, `-FromManageBde`, `New-BitLockerResult`), DiskCheck (`Get-SystemDriveBitLockerSummary`), Audit Mode (`Get-FixedVolumeBitLockerState`, `Test-AllFixedVolumesDecrypted`), Repair (`Test-BitLockerPreBootPin`) |
 | Secure Boot 2023 certificate verdict | `secureboot/Toolkit-SecureBootStatus.ps1` | Event Viewer (embedded copy), Secure Boot (`Get-SecureBootStateSafe`, full audit stays tool-local) |
-| Installed updates and feature-update history | planned `system/Toolkit-UpdateHistory.ps1`, lifted from Event Viewer `Get-UpdateChangeTimeline` | Event Viewer (`Get-UpdateChangeTimeline`) |
+| Installed updates and feature-update history | `system/Toolkit-UpdateHistory.ps1` (`Get-ToolkitUpdateTimeline`, lifted from Event Viewer) | Event Viewer (`Get-UpdateChangeTimeline`, the original) |
+| Embedding components into `.cmd` payloads | `tools/sync-components.mjs` | Secure Boot and DiskCheck (the origin), Repair |
 
 ## Launcher and checks
 

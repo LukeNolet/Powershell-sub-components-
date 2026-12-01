@@ -4,9 +4,27 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
-## [1.2.1] - 2026-12-01
+## [1.3.0] - 2026-12-01
+
+### Added
+- `system/Toolkit-UpdateHistory.ps1` 1.0.0: `Get-ToolkitUpdateTimeline` and
+  `Get-ToolkitUpdateKind`, lifted from the Event Viewer tool (PR #3). One dated list of
+  feature updates, quality and preview updates, drivers, DISM/WUSA packages, failures and
+  uninstalls, so a symptom's start date can be matched to the change before it.
+- `tools/sync-components.mjs` (from the Secure Boot tool, PR #2): embeds component files
+  into standalone `.cmd` payloads between `# >>> COMPONENT <path>` and
+  `# <<< COMPONENT <path>` lines; `--check` fails a PR when an embedded copy drifts.
+  The workflow template runs it on every PR.
+- The launcher template now embeds SafeHelpers, Confirm and MemoryCheck the same way and
+  runs the memory check and a typed confirmation (skipped under `/NonInteractive`); a
+  smoke run checks that.
+- `CONTINUE` is a standard confirmation word for going on despite a warning. It is
+  separate from the action words so pre-approving `REPAIR` never accepts a warning.
 
 ### Changed
+- `security/Toolkit-BitLockerStatus.ps1` 1.1.0: new `RequiresBootInput`, true when a
+  PIN, startup key or passphrase protector means someone must be present at boot
+  (`HasPreBootPin` alone missed TPM + startup key).
 - `console/Toolkit-Confirm.ps1` 1.0.1 and `console/Toolkit-TimedChoice.ps1` 1.1.0: while
   a prompt is open, the Toolkit-Activity title and taskbar show "waiting for input"
   (when Toolkit-Activity is loaded), and the running state comes back afterwards.

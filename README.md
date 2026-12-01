@@ -28,8 +28,10 @@ component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
   `Depends on`, `Purpose` and, where code came from a tool, `Source`.
 - Functions use the `Toolkit` noun prefix (`Get-ToolkitSafeProperty`) so they never
   clash with a tool's own functions.
-- Tools ship as standalone scripts, so components are **copied verbatim** into each tool
-  (dot-sourced from a `components\` folder, or pasted into an embedded payload). Do not
+- Tools ship as standalone scripts, so components are **copied verbatim** into each tool:
+  the file goes under the tool's `components/shared/`, and `node tools/sync-components.mjs`
+  embeds it into the `.cmd` payload between `# >>> COMPONENT <path>` and
+  `# <<< COMPONENT <path>` lines. Do not
   edit a copied function inside a tool: change it here, bump the component version,
   then copy it again. The verify tooling compares embedded copies with this repository.
 
@@ -46,11 +48,12 @@ component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
 | `io/Toolkit-OutputDir.ps1` | 1.0.0 | `Resolve-ToolkitWritableDir` | none |
 | `logging/Toolkit-Log.ps1` | 1.0.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
 | `secureboot/Toolkit-SecureBootStatus.ps1` | 1.0.1 | `Get-ToolkitSecureBootState` | none |
-| `security/Toolkit-BitLockerStatus.ps1` | 1.0.0 | `Get-ToolkitBitLockerState` | none |
+| `security/Toolkit-BitLockerStatus.ps1` | 1.1.0 | `Get-ToolkitBitLockerState` | none |
 | `system/Toolkit-MemoryCheck.ps1` | 1.0.0 | `Get-ToolkitMemoryStatus`, `Test-ToolkitFreeMemory` | none |
 | `system/Toolkit-OsInfo.ps1` | 1.0.0 | `Get-ToolkitOsInfo` | none |
 | `system/Toolkit-PendingReboot.ps1` | 1.0.0 | `Get-ToolkitPendingReboot` | none |
 | `system/Toolkit-PowerSource.ps1` | 1.0.0 | `Get-ToolkitPowerSource` | none |
+| `system/Toolkit-UpdateHistory.ps1` | 1.0.0 | `Get-ToolkitUpdateTimeline`, `Get-ToolkitUpdateKind` | SafeHelpers |
 
 The `.cmd` launcher template (admin check, UAC, Windows Terminal handoff, payload
 loader, crash-safe scroll restore) and the verify tooling live in `launcher/` and
@@ -67,13 +70,21 @@ $rb  = Get-ToolkitPendingReboot -IncludeFirmware
 $pwr = Get-ToolkitPowerSource       # State OnAc | OnBattery | NoBattery | Unknown, ChargePercent
 $bl  = Get-ToolkitBitLockerState -MountPoint C:
                                     # Protection On | Off | Suspended | Unknown, ConversionStatus,
-                                    # SuspendCount, KeyProtectors[], HasRecoveryPassword, HasPreBootPin
+                                    # SuspendCount, KeyProtectors[], HasRecoveryPassword, HasPreBootPin,
+                                    # RequiresBootInput (PIN, startup key or passphrase)
+
+$tl  = Get-ToolkitUpdateTimeline -Since (Get-Date).AddDays(-30)
+                                    # CurrentOs, FeatureHistory[], Updates[], Drivers[],
+                                    # LastQuality, LastFeature, FailedInWindow[], Uninstalls[]
 ```
 
 None of these change anything. `PendingFileRenameOperations` alone does not count as a
 pending restart, because many installers leave entries there permanently.
 `Get-ToolkitBitLockerState` needs Administrator for full detail and never parses
-`manage-bde` text, which is translated on non-English Windows.
+`manage-bde` text, which is translated on non-English Windows. `Get-ToolkitUpdateTimeline`
+dates come from Windows Update history (treated as UTC and converted to local time), the hotfix list,
+the Setup and System event logs and the `HKLM\SYSTEM\Setup\Source OS` keys that Windows
+writes at each feature update.
 
 ## Running indicator and progress (no Write-Progress)
 
@@ -129,7 +140,9 @@ typed before the prompt are discarded. Non-interactive runs return `$false` unle
 `TOOLKIT_CONFIRM` was set to that exact word before the tool started
 (`set TOOLKIT_CONFIRM=REPAIR`). Standard words: `REPAIR` (DISM, SFC, cleanup),
 `RESTART` (reboot), `APPLY` (policy, registry or Secure Boot changes), `SYSPREP`
-(generalize), `SUSPEND` (BitLocker suspension).
+(generalize), `SUSPEND` (BitLocker suspension), `CONTINUE` (go on despite a warning such
+as battery power, a busy servicing stack or a dirty volume). `CONTINUE` is kept separate
+on purpose: `TOOLKIT_CONFIRM=REPAIR` in an unattended run never also accepts a warning.
 
 ## Free-memory check
 
@@ -195,6 +208,8 @@ pauses. A clean exit deletes the file.
 - [Set the progress bar in the Windows Terminal](https://learn.microsoft.com/en-us/windows/terminal/tutorials/progress-bar-sequences) - Microsoft Learn: OSC 9;4 states 0 to 4 for taskbar progress.
 - [SetConsoleMode function](https://learn.microsoft.com/en-us/windows/console/setconsolemode) - Microsoft Learn: QuickEdit and virtual terminal console mode flags.
 - [SetThreadExecutionState function](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate) - Microsoft Learn: session-only sleep guard.
+- [IUpdateHistoryEntry::get_Date](https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdatehistoryentry-get_date) - Microsoft Learn: Windows Update history date used by the update timeline (the page does not state the time zone).
+- [IUpdateHistoryEntry interface](https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nn-wuapi-iupdatehistoryentry) - Microsoft Learn: history entry fields read by the update timeline.
 
 ## License
 

@@ -82,6 +82,13 @@ Assert-True ($pw.State -in @('OnAc', 'OnBattery', 'NoBattery', 'Unknown')) ('Get
 $bl = Get-ToolkitBitLockerState
 Assert-True ($bl.Protection -in @('On', 'Off', 'Suspended', 'Unknown')) ('Get-ToolkitBitLockerState ' + $bl.MountPoint + ': found=' + $bl.Found + ' protection=' + $bl.Protection + ' conversion=' + $bl.ConversionStatus + ' source=' + $bl.Source + ' ' + $bl.Error)
 
+$n = New-Object System.Collections.Generic.List[string]
+$tl = Get-ToolkitUpdateTimeline -Since (Get-Date).AddDays(-60) -Notes $n
+Assert-True (-not [string]::IsNullOrEmpty([string]$tl.CurrentOs.Build)) ('Get-ToolkitUpdateTimeline: current build ' + $tl.CurrentOs.Build + ', ' + @($tl.Updates).Count + ' updates, ' + @($tl.FeatureHistory).Count + ' OS installs/upgrades, ' + @($tl.Drivers).Count + ' driver events, ' + $tl.DefenderCount + ' Defender; notes: ' + (@($n) -join ' | '))
+Assert-True ((Get-ToolkitUpdateKind -Title '2025-10 Cumulative Update for Windows 11 Version 25H2 for x64-based Systems (KB5066835) (26200.6899)') -eq 'Quality') 'update kind: cumulative update'
+Assert-True ((Get-ToolkitUpdateKind -Title 'Feature update to Windows 11, version 25H2') -eq 'FeatureUpdate') 'update kind: feature update'
+Assert-True ((Get-ToolkitUpdateKind -Title 'Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.441.1.0)') -eq 'Defender') 'update kind: Defender'
+
 # --- Existing components ---------------------------------------------------
 $sb = Get-ToolkitSecureBootState
 Assert-True (-not [string]::IsNullOrEmpty($sb.Verdict)) ('Get-ToolkitSecureBootState verdict: ' + $sb.Verdict)
