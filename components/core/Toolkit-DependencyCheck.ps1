@@ -89,7 +89,7 @@ function Get-ToolkitPowerShell7Status {
         $r.Advice = 'This is 32-bit Windows. Microsoft publishes PowerShell 7 only for x64 and Arm64, so keep using Windows PowerShell 5.1 (the tool supports it).'
     } else {
         $r.CanInstall = $true
-        # The launcher looks in %ProgramFiles%\PowerShell\7, where the MSI installs. Since
+        # The launcher looks in the 64-bit Program Files\PowerShell\7 folder, where the MSI installs. Since
         # 7.6.0 winget installs the MSIX package by default, which goes elsewhere, so the
         # MSI installer type is asked for explicitly.
         if ($isServer -and [int]$os.Build -lt 26100) {
