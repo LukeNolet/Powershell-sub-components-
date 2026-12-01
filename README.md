@@ -29,7 +29,7 @@ System Repair Toolkit, DiskCheck). Build new scripts from these instead of rewri
 | `core/Toolkit-SafeHelpers.ps1` | 1.0.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue` | none |
 | `io/Toolkit-OutputDir.ps1` | 1.0.0 | `Resolve-ToolkitWritableDir` | none |
 | `logging/Toolkit-Log.ps1` | 1.0.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
-| `secureboot/Toolkit-SecureBootStatus.ps1` | 1.0.0 | `Get-ToolkitSecureBootState` | none |
+| `secureboot/Toolkit-SecureBootStatus.ps1` | 1.0.1 | `Get-ToolkitSecureBootState` | none |
 
 The `.cmd` launcher template (admin check, UAC, Windows Terminal handoff, payload
 loader, crash-safe scroll restore) and the verify tooling live in `launcher/` and
