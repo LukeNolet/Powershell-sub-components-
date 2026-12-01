@@ -1,8 +1,9 @@
 # ============================================================================
 # Component : Toolkit-PendingReboot
-# Version   : 1.0.0
+# Version   : 1.1.0
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
-# Depends on: nothing (read-only)
+# Depends on: core/Toolkit-SafeHelpers.ps1 1.1.0 (Test-ToolkitRegistryKey, so a
+#             32-bit host sees the 64-bit servicing keys)
 # Purpose   : One shared answer to "does Windows need a restart before we do
 #             more servicing?".
 #               Get-ToolkitPendingReboot [-IncludeFirmware]
@@ -34,9 +35,9 @@ function Get-ToolkitPendingReboot {
     $reasons = New-Object System.Collections.Generic.List[string]
     $cbs = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing'
     foreach ($k in @('RebootPending', 'RebootInProgress', 'PackagesPending')) {
-        if (Test-Path -LiteralPath (Join-Path $cbs $k)) { $reasons.Add('Component Based Servicing: ' + $k) }
+        if (Test-ToolkitRegistryKey -Path ($cbs + '\' + $k)) { $reasons.Add('Component Based Servicing: ' + $k) }
     }
-    if (Test-Path -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') {
+    if (Test-ToolkitRegistryKey -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') {
         $reasons.Add('Windows Update: RebootRequired')
     }
     try {
