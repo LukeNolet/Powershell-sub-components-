@@ -69,6 +69,19 @@ Assert-True ($res.LastPercent -eq 100) ('UTF-16 percent read (' + $res.LastPerce
 Stop-ToolkitActivity
 Assert-True ($null -eq $script:ToolkitActivityHeartbeat) 'heartbeat runspace stopped'
 
+# --- System and security state (read-only) ---------------------------------
+$os = Get-ToolkitOsInfo
+Assert-True ($os.Build -gt 0 -and -not [string]::IsNullOrEmpty($os.ProductName)) ('Get-ToolkitOsInfo: ' + $os.Summary + ' family=' + $os.Family)
+Assert-True (-not ($os.ProductName -match 'Server' -and $os.Family -ne 'Windows Server')) 'Windows Server is not reported as Windows 11'
+Assert-True (-not ($os.Build -ge 22000 -and $os.ProductName -match '^Windows 10')) 'ProductName corrected for builds 22000+'
+Assert-True ($os.Architecture -eq 'x64') ('native architecture seen from this host: ' + $os.Architecture)
+$pr = Get-ToolkitPendingReboot -IncludeFirmware
+Assert-True ($pr.RebootPending -is [bool]) ('Get-ToolkitPendingReboot: pending=' + $pr.RebootPending + ' reasons=' + (@($pr.Reasons) -join '; ') + ' PFRO=' + $pr.PendingFileRenameCount)
+$pw = Get-ToolkitPowerSource
+Assert-True ($pw.State -in @('OnAc', 'OnBattery', 'NoBattery', 'Unknown')) ('Get-ToolkitPowerSource: ' + $pw.State + ' (' + $pw.Source + ')')
+$bl = Get-ToolkitBitLockerState
+Assert-True ($bl.Protection -in @('On', 'Off', 'Suspended', 'Unknown')) ('Get-ToolkitBitLockerState ' + $bl.MountPoint + ': found=' + $bl.Found + ' protection=' + $bl.Protection + ' conversion=' + $bl.ConversionStatus + ' source=' + $bl.Source + ' ' + $bl.Error)
+
 # --- Existing components ---------------------------------------------------
 $sb = Get-ToolkitSecureBootState
 Assert-True (-not [string]::IsNullOrEmpty($sb.Verdict)) ('Get-ToolkitSecureBootState verdict: ' + $sb.Verdict)

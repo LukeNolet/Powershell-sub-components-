@@ -1,8 +1,22 @@
-# PowerShell sub-components
+# PowerShell sub-components for Windows 10 and 11 tools
 
-Master collection of reusable, tested-by-use PowerShell building blocks for the Windows
-toolkits (Event Viewer Diagnostic, Secure Boot 2023 Audit & Enroll, Audit Mode & Sysprep,
-System Repair Toolkit, DiskCheck). Build new scripts from these instead of rewriting them.
+Shared PowerShell and batch building blocks used by five Windows maintenance scripts:
+[Event Viewer Diagnostic](https://github.com/LukeNolet/Windows11-EventViewer-Diagnostic),
+[Secure Boot 2023 Audit and Enroll](https://github.com/LukeNolet/Windows11-SecureBoot2023-Audit-Enroll),
+[Audit Mode and Sysprep](https://github.com/LukeNolet/Windows11-AuditMode-Sysprep),
+[System Repair Toolkit](https://github.com/LukeNolet/Windows-11-System-Repair-Toolkit) and
+[DiskCheck](https://github.com/LukeNolet/DiskCheck).
+
+It holds one tested copy of the pieces every tool needs: an elevating `.cmd` launcher
+that hands over to PowerShell 7 or Windows PowerShell 5.1, console guards, a scrollback
+replay, a running indicator that replaces `Write-Progress`, typed confirmations for
+risky steps, a free-memory check, logging, and read-only checks for the Windows build,
+pending restarts, power source, BitLocker and Secure Boot certificates. Everything runs
+on Windows PowerShell 5.1 (32-bit and 64-bit) and PowerShell 7, and is checked on every
+pull request on GitHub's Windows runners.
+
+AI assistants: read [`GEMINI.md`](GEMINI.md) first. Which tool helper maps to which
+component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
 
 ## Rules for every component
 
@@ -32,11 +46,34 @@ System Repair Toolkit, DiskCheck). Build new scripts from these instead of rewri
 | `io/Toolkit-OutputDir.ps1` | 1.0.0 | `Resolve-ToolkitWritableDir` | none |
 | `logging/Toolkit-Log.ps1` | 1.0.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
 | `secureboot/Toolkit-SecureBootStatus.ps1` | 1.0.1 | `Get-ToolkitSecureBootState` | none |
+| `security/Toolkit-BitLockerStatus.ps1` | 1.0.0 | `Get-ToolkitBitLockerState` | none |
 | `system/Toolkit-MemoryCheck.ps1` | 1.0.0 | `Get-ToolkitMemoryStatus`, `Test-ToolkitFreeMemory` | none |
+| `system/Toolkit-OsInfo.ps1` | 1.0.0 | `Get-ToolkitOsInfo` | none |
+| `system/Toolkit-PendingReboot.ps1` | 1.0.0 | `Get-ToolkitPendingReboot` | none |
+| `system/Toolkit-PowerSource.ps1` | 1.0.0 | `Get-ToolkitPowerSource` | none |
 
 The `.cmd` launcher template (admin check, UAC, Windows Terminal handoff, payload
 loader, crash-safe scroll restore) and the verify tooling live in `launcher/` and
 `tools/`.
+
+## Read-only system checks
+
+```powershell
+$os  = Get-ToolkitOsInfo            # ProductName (Windows 11 corrected), DisplayVersion, Build, Ubr,
+                                    # FullBuild, Architecture, InstallDate, LastBoot, Summary
+$rb  = Get-ToolkitPendingReboot -IncludeFirmware
+                                    # RebootPending, Reasons[], FirmwarePending,
+                                    # PendingFileRenameCount (informational), ActiveServicing[]
+$pwr = Get-ToolkitPowerSource       # State OnAc | OnBattery | NoBattery | Unknown, ChargePercent
+$bl  = Get-ToolkitBitLockerState -MountPoint C:
+                                    # Protection On | Off | Suspended | Unknown, ConversionStatus,
+                                    # SuspendCount, KeyProtectors[], HasRecoveryPassword, HasPreBootPin
+```
+
+None of these change anything. `PendingFileRenameOperations` alone does not count as a
+pending restart, because many installers leave entries there permanently.
+`Get-ToolkitBitLockerState` needs Administrator for full detail and never parses
+`manage-bde` text, which is translated on non-English Windows.
 
 ## Running indicator and progress (no Write-Progress)
 
@@ -51,7 +88,7 @@ the tool is alive and how far it has got:
    `[/ RUNNING 03:12 3/7 42%] Tool - Label`. It keeps moving while the script waits
    on a long cmdlet or program. It shows `WAITING FOR INPUT` during prompts.
 4. Windows Terminal tab and taskbar progress: the percent when known, a busy
-   indicator when not, and yellow (paused) while waiting for input.
+   indicator when not, and the yellow warning state while waiting for input.
 
 ```powershell
 Start-ToolkitActivity -Name 'System Repair' -TotalSteps 4
@@ -103,8 +140,8 @@ $mem = Test-ToolkitFreeMemory -MinimumMB 1024 -RecommendedMB 2048 -Purpose 'DISM
 ```
 
 It prints one `[PASS]`, `[WARN]` or `[INFO]` line and never blocks: the tool decides.
-"Free" is the memory available to programs (`FreePhysicalMemory`, which includes the
-standby cache). Toolkit guidance values (from testing, not published by Microsoft;
+"Free" is `Win32_OperatingSystem.FreePhysicalMemory`, physical memory that Windows
+reports as currently unused and available. Toolkit guidance values (from testing, not published by Microsoft;
 Windows 11 itself requires 4 GB installed):
 
 | Tool | Minimum free | Recommended free |
@@ -146,6 +183,18 @@ Crash safety: when the launcher sets `TOOLKIT_REPLAY_FILE`, the captured text is
 appended to that file. If PowerShell is killed before the `finally` block runs, the
 launcher sees the file, restores the normal buffer (`ESC[?1049l`), prints the file and
 pauses. A clean exit deletes the file.
+
+## Sources
+
+- [Win32_OperatingSystem class](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-operatingsystem) - Microsoft Learn: `FreePhysicalMemory`, `FreeVirtualMemory` (kilobytes) for the memory check.
+- [Windows 11 requirements](https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements) - Microsoft Learn: 4 GB minimum installed memory.
+- [Win32_Battery class](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-battery) - Microsoft Learn: `BatteryStatus` values 1 to 11 for the power-source check.
+- [GetKeyProtectorType method of the Win32_EncryptableVolume class](https://learn.microsoft.com/en-us/windows/win32/secprov/getkeyprotectortype-win32-encryptablevolume) - Microsoft Learn: key protector type numbers 0 to 10.
+- [GetSuspendCount method of the Win32_EncryptableVolume class](https://learn.microsoft.com/en-us/windows/win32/secprov/getsuspendcount-win32-encryptablevolume) - Microsoft Learn: reboots left before BitLocker protection resumes.
+- [CM_PROB_NEED_RESTART](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/cm-prob-need-restart) - Microsoft Learn: Device Manager code 14, used for the firmware restart check.
+- [Set the progress bar in the Windows Terminal](https://learn.microsoft.com/en-us/windows/terminal/tutorials/progress-bar-sequences) - Microsoft Learn: OSC 9;4 states 0 to 4 for taskbar progress.
+- [SetConsoleMode function](https://learn.microsoft.com/en-us/windows/console/setconsolemode) - Microsoft Learn: QuickEdit and virtual terminal console mode flags.
+- [SetThreadExecutionState function](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate) - Microsoft Learn: session-only sleep guard.
 
 ## License
 
