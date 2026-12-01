@@ -142,7 +142,8 @@ typed before the prompt are discarded. Non-interactive runs return `$false` unle
 `TOOLKIT_CONFIRM` was set to that exact word before the tool started
 (`set TOOLKIT_CONFIRM=REPAIR`). Standard words: `REPAIR` (DISM, SFC, cleanup),
 `RESTART` (reboot), `APPLY` (policy, registry or Secure Boot changes), `SYSPREP`
-(generalize), `SUSPEND` (BitLocker suspension), `CONTINUE` (go on despite a warning such
+(Sysprep reseal with `/oobe`), `GENERALIZE` (Sysprep `/generalize`, which cannot be
+undone), `SUSPEND` (BitLocker suspension), `CONTINUE` (go on despite a warning such
 as battery power, a busy servicing stack or a dirty volume). `CONTINUE` is kept separate
 on purpose: `TOOLKIT_CONFIRM=REPAIR` in an unattended run never also accepts a warning.
 
