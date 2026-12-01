@@ -25,3 +25,17 @@ Each component also carries its own `Version` line in its header. The format fol
 - `secureboot/Toolkit-SecureBootStatus.ps1`: one shared, read-only verdict for the
   Windows UEFI CA 2023 servicing state (only "disabled" or a recorded error needs
   attention).
+- `launcher/launcher-block.cmd` (LAUNCHER v1): the one shared `.cmd` launcher for every
+  tool, built from the Audit Mode launcher plus the Event Viewer fixes. Standard switches
+  `/ForcePS5 /NonInteractive /NoWT /NoLog /AllowScroll /?`, tool switches through
+  `TOOL_SWITCHES`, unknown-argument warnings, standard exit codes (0 OK or warnings,
+  1 error or not admin, 2 blocked or critical, 3+ tool-specific), inline UAC with no temp
+  files, correct integrity SIDs, `ProgramW6432` pwsh lookup, guarded Windows Terminal
+  handoff, and a crash-safe scroll restore that replays `TOOLKIT_REPLAY_FILE`.
+- `launcher/Toolkit-Launcher.template.cmd`: complete working example for new tools.
+- `tools/verify-toolkit.mjs`, `tools/sync-launcher.mjs`, `tools/Test-ToolkitLaunchers.ps1`
+  and `tools/workflow-template/verify-toolkit.yml`: the PR check each tool repo vendors
+  (ASCII/CRLF, launcher block identical to the template, version agreement, forbidden
+  patterns, SHA256SUMS, `/?` smoke test and PowerShell 5.1 / 7 parse of every payload).
+- `.github/workflows/verify-toolkit.yml` and `toolkit.json`: the same check on this repo,
+  including real runs of the template launcher on a Windows runner.
