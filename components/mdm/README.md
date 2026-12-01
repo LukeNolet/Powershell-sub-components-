@@ -2,7 +2,7 @@
 
 Read-only state of Windows MDM management: the policies that arrived, the apps and
 scripts Intune deployed, co-management with Configuration Manager, and the MDM WMI
-bridge. Added in 1.5.0 from the Intune MDM diagnostic tool, kept free of any Intune
+bridge. Added in 1.7.0 from the Intune MDM diagnostic tool, kept free of any Intune
 classification logic so the Event Viewer tool or an all-in-one script can include them
 unchanged.
 
@@ -18,6 +18,6 @@ them, so the caller can mark its collection step Partial and say how to get the 
 
 ## Changes
 
-- 1.5.0: folder added with MdmPolicyState, IntuneAppState, CoManagement and MdmWmiBridge (from the Intune MDM diagnostic tool).
+- 1.7.0: folder added with MdmPolicyState, IntuneAppState, CoManagement and MdmWmiBridge (from the Intune MDM diagnostic tool).
 
 Details: [`CHANGELOG.md`](../../CHANGELOG.md).

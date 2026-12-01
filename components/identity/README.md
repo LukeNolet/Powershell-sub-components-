@@ -5,8 +5,8 @@ How the PC is joined (Microsoft Entra ID, hybrid, Active Directory or workgroup)
 | File | Version | In short |
 | --- | --- | --- |
 | `Toolkit-Dsregcmd.ps1` | 1.0.0 | Runs `dsregcmd /status` with a 90-second limit and turns its text into fields, a join type and notes about what the run context can and cannot see. Never runs `/leave`, `/join` or `/debug`. |
-| `Toolkit-EntraJoinState.ps1` | 1.0.0 | Decides the device profile (EntraJoined, Hybrid, Domain or Workgroup) from more than `dsregcmd`: an MDM enrollment, the Configuration Manager client and the domain membership, and says why. Also reads the Entra join registry (tenant, MDM URLs, hybrid SCP cache) and the current user's registered work accounts. Added in 1.5.0. |
-| `Toolkit-DomainHealth.ps1` | 1.0.0 | Active Directory member health with read-only commands only: DC locator through DNS SRV records and `nltest`, site, the AD ports to the DC, SYSVOL and NETLOGON, secure channel, time offset to the DC, computer Group Policy result, user and computer Kerberos tickets, and the Group Policy operational log. Never resets the secure channel, resyncs the clock, purges tickets or rejoins the domain. Added in 1.5.0. |
+| `Toolkit-EntraJoinState.ps1` | 1.0.0 | Decides the device profile (EntraJoined, Hybrid, Domain or Workgroup) from more than `dsregcmd`: an MDM enrollment, the Configuration Manager client and the domain membership, and says why. Also reads the Entra join registry (tenant, MDM URLs, hybrid SCP cache) and the current user's registered work accounts. Added in 1.7.0. |
+| `Toolkit-DomainHealth.ps1` | 1.0.0 | Active Directory member health with read-only commands only: DC locator through DNS SRV records and `nltest`, site, the AD ports to the DC, SYSVOL and NETLOGON, secure channel, time offset to the DC, computer Group Policy result, user and computer Kerberos tickets, and the Group Policy operational log. Never resets the secure channel, resyncs the clock, purges tickets or rejoins the domain. Added in 1.7.0. |
 
 | Function | What it does |
 | --- | --- |
@@ -33,7 +33,7 @@ user, and `UserFieldsValid` is `$false`.
 
 ## Changes
 
-- 1.5.0: EntraJoinState and DomainHealth added (from the Intune MDM diagnostic tool).
+- 1.7.0: EntraJoinState and DomainHealth added (from the Intune MDM diagnostic tool).
 - 1.4.0: Dsregcmd added (from the Intune MDM diagnostic tool).
 
 Details: [`CHANGELOG.md`](../../CHANGELOG.md).

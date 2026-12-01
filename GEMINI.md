@@ -45,7 +45,11 @@ an AI Studio project or a chat is a copy and may be stale.
    `Set-StrictMode -Version 2.0`. Do not use PowerShell 7-only syntax: no `??`, `?.`,
    ternary `a ? b : c`, `&&` / `||` between commands, `-Parallel`, or `clean {}` blocks.
 4. Shared functions keep the `Toolkit` noun prefix (`Get-ToolkitOsInfo`). A tool's own
-   functions must not use that prefix.
+   functions must not use that prefix; they use the tool's own prefix from
+   `toolkit.json` `functionPrefix` (`Evd`, `Imd`, `Sb`, `Am`, `Rt`, `Dc`). Tool code
+   lives in module files under `components/`, never calls `exit`, and offers an
+   `Invoke-<Prefix>Checks` entry a host can call. Read `docs/ARCHITECTURE.md` before
+   restructuring a tool.
    Before writing a helper in a new tool, check the catalogue in `README.md`: since 1.4.0
    it holds diagnostic building blocks (time-limited commands, error-code names,
    registry state, `dsregcmd`, services, tasks, Store apps, endpoint tests, Graph GET,

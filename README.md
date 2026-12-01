@@ -22,7 +22,11 @@ on Windows PowerShell 5.1 (32-bit and 64-bit) and PowerShell 7, and is checked o
 pull request on GitHub's Windows runners.
 
 AI assistants: read [`GEMINI.md`](GEMINI.md) first. Which tool helper maps to which
-component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
+component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md). How tools are split into shared
+components, tool modules and launchers, so a later host (Event Viewer running the Intune
+diagnostics) or an all-in-one script can reuse them, the per-tool audit, fit warnings
+and the recommended components that are not built yet:
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Rules for every component
 
@@ -57,6 +61,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `console/Toolkit-SessionGuards.ps1` | 1.0.1 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
 | `console/Toolkit-TimedChoice.ps1` | 1.1.0 | `Read-ToolkitTimedChoice` | SafeHelpers, Activity (optional) |
 | `core/Toolkit-SafeHelpers.ps1` | 1.1.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
+| `core/Toolkit-DependencyCheck.ps1` | 1.0.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | none |
 | `core/Toolkit-BoundedCommand.ps1` | 1.0.0 | `Invoke-ToolkitBoundedCommand` | none |
 | `core/Toolkit-CollectionStep.ps1` | 1.0.0 | `Invoke-ToolkitCollectionStep`, `New-ToolkitCoverage`, `Get-ToolkitRightsCheck`, `Add-ToolkitCoverageNote`, `Get-ToolkitCoverageSummary`, `Format-ToolkitCoverageText` | none (takes an ExecutionContext object) |
 | `core/Toolkit-ExecutionContext.ps1` | 1.0.0 | `Get-ToolkitExecutionContext` | SafeHelpers, BoundedCommand |
@@ -148,14 +153,14 @@ $sig = Get-ToolkitEventSignatures -Rows $rows             # Status ONGOING | REC
 $san = New-ToolkitSanitizer -Literals @($env:COMPUTERNAME)
 Export-ToolkitSanitizedCopy -SourceDir $runDir -DestDir ($runDir + '_Sanitized') -Sanitizer $san
 
-# Run a step only where the session has the rights; record what was not collected (1.5.0)
+# Run a step only where the session has the rights; record what was not collected (1.7.0)
 $cov = New-ToolkitCoverage
 $ime = Invoke-ToolkitCollectionStep -Coverage $cov -Name 'IME registry' -Requires AdminForFull -Context $ctx -ScriptBlock { Get-ToolkitRegistryTree -Path 'HKLM:\SOFTWARE\Microsoft\IntuneManagementExtension' }
 $wmi = Invoke-ToolkitCollectionStep -Coverage $cov -Name 'MDM WMI bridge' -Requires System -Context $ctx -ScriptBlock { Get-CimInstance -Namespace 'root\cimv2\mdm\dmmap' -ClassName MDM_DevDetail_Ext01 }
 Format-ToolkitCoverageText -Coverage $cov   # Collected / Partial / Skipped / AccessDenied / Failed, and how to get the rest
 ```
 
-## Device profile, domain and MDM inventory (1.5.0)
+## Device profile, domain and MDM inventory (1.7.0)
 
 Nine more read-only components from the Intune MDM diagnostic tool 1.1.0. Each one is
 self-contained (only the `Depends on` components above), so the Event Viewer tool or a
@@ -227,6 +232,62 @@ exit, then deletes its temporary `tk_proc_*` files (the launcher removes any lef
 after a day). In non-interactive runs a "still running" line is written every
 60 seconds instead of the live line. For PowerShell work without a program, call
 `Write-ToolkitActivityStatus -Text 'Reading System log' -Percent 40` inside the loop.
+
+## Dependency check at start (1.6.0)
+
+Every tool runs this right after the session guards, before any other check, and stops
+with exit code 1 when something blocks it. Each line says what is wrong and what the
+user should do.
+
+```powershell
+$dep = Test-ToolkitDependencies -ToolName 'Event Viewer Diagnostic' -MinimumBuild 26200 `
+        -OutsideBuildAction 'Use Invoke-EventViewerDiagnostics-Compat.cmd on Windows 11 24H2 and older, Windows 10 and Windows Server.' `
+        -Commands @('Get-WinEvent', 'Get-CimInstance') -OptionalCommands @('Get-BitLockerVolume') `
+        -Programs @('wevtutil.exe') -RequireAdmin $true
+Write-ToolkitDependencyReport -Result $dep
+if (-not $dep.Ok) { return 1 }
+```
+
+| Item | Block, warn or info | Action shown |
+| --- | --- | --- |
+| Windows build outside the tool's range | Block | `-OutsideBuildAction`: the other edition of the tool (for example the `-Compat` file) |
+| Server Core | Info, or Block with `-AllowServerCore $false` | copy the report to a PC with a desktop |
+| PowerShell older than `-MinimumPSVersion` (default 5.1) | Block | Windows PowerShell 5.1 comes with Windows 10 1607 and Windows Server 2016 and later |
+| ConstrainedLanguage mode | Block | ask the administrator to allow the tool (a direct `.ps1` run skips the launcher's own check) |
+| 32-bit PowerShell on 64-bit Windows | Warn, or Block with `-Require64BitProcess $true` | start from the `.cmd`, which opens 64-bit PowerShell |
+| Not elevated (`-RequireAdmin $true`) | Block | Run as administrator |
+| Missing `-Commands` / `-Programs` | Block | `/ForcePS5` under PowerShell 7, otherwise repair Windows |
+| Missing `-OptionalCommands` / `-Modules` | Warn | the checks that need them are skipped |
+| PowerShell 7 | Info, or Warn when the installed version is out of support | whether it can be installed safely and the exact command (see below) |
+
+`Get-ToolkitPowerShell7Status` looks where the launcher looks
+(`%ProgramFiles%\PowerShell\7\pwsh.exe`, 64-bit Program Files). PowerShell 7 installs
+side by side and never replaces Windows PowerShell 5.1, so installing it is safe; the
+tools run on either. The advice it gives:
+
+- 32-bit Windows: PowerShell 7 is published only for x64 and Arm64, so stay on 5.1.
+- Windows 10/11 and Windows Server 2025: `winget install --id Microsoft.PowerShell --source winget --installer-type wix`.
+  `--installer-type wix` asks for the MSI, which installs into Program Files where the
+  launcher finds it; since 7.6.0 winget installs the MSIX package by default.
+- Windows Server 2022 and earlier (no winget) and Server Core: the MSI or ZIP from the
+  PowerShell releases page, run as Administrator.
+- Installed 7.4 or 7.5: out of support since 10 November 2026; update to 7.6 (LTS,
+  supported to 14 November 2028) with `winget upgrade --id Microsoft.PowerShell`, or
+  run the tool with `/ForcePS5`.
+
+The support table is at the top of the component; update it when Microsoft publishes a
+new release.
+
+### Separate compatibility editions
+
+A tool gets a separate edition (a second `.cmd`, like Event Viewer's and Secure Boot's
+`-Compat` files) only when one file cannot serve every supported Windows version
+cleanly: different commands, different event channels, or behaviour that would need
+many version branches. Otherwise one file covers every version and the dependency check
+warns about anything missing. Each edition passes its build range and the name of the
+other edition to `Test-ToolkitDependencies`, so a user who runs the wrong file is told
+which one to use. Which tools need which editions is listed in
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Typed confirmation for risky steps
 
@@ -337,6 +398,9 @@ pauses. A clean exit deletes the file.
 - [Get-AuthenticodeSignature](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature?view=powershell-7.6) - Microsoft Learn: file signatures in `system/Toolkit-ComponentHealth.ps1`.
 - [RSACertificateExtensions.GetRSAPrivateKey(X509Certificate2) Method](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.rsacertificateextensions.getrsaprivatekey?view=net-10.0) - Microsoft Learn: the private key access test in `security/Toolkit-CertificateKey.ps1`.
 - [Microsoft Graph throttling guidance](https://learn.microsoft.com/en-us/graph/throttling) - Microsoft Learn: 429 responses, `Retry-After` and back-off in `cloud/Toolkit-GraphRequest.ps1`.
+- [Install PowerShell 7 on Windows](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows) - Microsoft Learn: side-by-side install with Windows PowerShell 5.1, `%ProgramFiles%\PowerShell\7`, the winget commands (MSIX by default since 7.6.0, `--installer-type wix` for the MSI), x64 and Arm64 packages, no winget on Windows Server 2022 and earlier, used by `core/Toolkit-DependencyCheck.ps1`.
+- [PowerShell Support Lifecycle](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-support-lifecycle) - Microsoft Learn: 7.6 LTS supported to 14 November 2028, 7.4 and 7.5 to 10 November 2026, Windows PowerShell 5.1 released with Windows 10 1607 and Windows Server 2016, used by `core/Toolkit-DependencyCheck.ps1`.
+- [Differences between Windows PowerShell 5.1 and PowerShell 7.x](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/differences-from-windows-powershell) - Microsoft Learn: cmdlets and modules missing from PowerShell 7 (`Get-WmiObject`, `*-EventLog`, LocalAccounts), why `-Commands` can block under PowerShell 7 and `/ForcePS5` is the action.
 - [Invoke-MgGraphRequest](https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.authentication/invoke-mggraphrequest?view=graph-powershell-1.0) - Microsoft Learn: the read-only GET in `cloud/Toolkit-GraphRequest.ps1`.
 
 - [Troubleshoot domain controller location issues in Windows](https://learn.microsoft.com/en-US/troubleshoot/windows-server/identity/how-domain-controllers-are-located) - Microsoft Learn: a client finds its domain controller through DNS SRV records; the DC locator SRV lookup in `identity/Toolkit-DomainHealth.ps1`.

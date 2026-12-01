@@ -18,7 +18,7 @@ Read-only facts about the PC that tools check before they start real work.
 
 ## Changes
 
-- 1.5.0: WindowsEdition added (from the Intune MDM diagnostic tool).
+- 1.7.0: WindowsEdition added (from the Intune MDM diagnostic tool).
 - 1.4.0: ComponentHealth, ScheduledTaskState, ServiceState, TimeSync and TpmStatus added (from the Intune MDM diagnostic tool).
 - 1.3.5: OsInfo 1.1.1 reads the native architecture from the registry, so x64 PowerShell 7 on an ARM64 PC reports ARM64.
 - 1.3.1: OsInfo 1.1.0, PendingReboot 1.1.0 and UpdateHistory 1.0.1 read the 64-bit registry view from a 32-bit host. MemoryCheck 1.0.1 (comment wording only).
