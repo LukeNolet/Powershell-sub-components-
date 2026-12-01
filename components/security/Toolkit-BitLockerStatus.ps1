@@ -1,6 +1,6 @@
 # ============================================================================
 # Component : Toolkit-BitLockerStatus
-# Version   : 1.0.0
+# Version   : 1.1.0
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe,
 #             Administrator for full detail (Win32_EncryptableVolume)
 # Depends on: nothing (read-only; it never suspends or changes BitLocker)
@@ -26,7 +26,9 @@
 #     SuspendCount (reboots left before protection resumes, -1 unknown),
 #     KeyProtectors (TPM, TpmPin, TpmStartupKey, TpmPinStartupKey,
 #     RecoveryPassword, ExternalKey, PublicKey, Passphrase, TpmCertificate,
-#     CngProtector), HasRecoveryPassword, HasPreBootPin, Source, Error
+#     CngProtector), HasRecoveryPassword, HasPreBootPin, RequiresBootInput
+#     (1.1.0: $true when a PIN, startup key or passphrase protector means
+#     someone must be present at the next boot), Source, Error
 # Source    : Merged from Get-BitLockerStatusFromCim / -FromModule (Secure Boot),
 #             Get-SystemDriveBitLockerSummary (DiskCheck),
 #             Get-FixedVolumeBitLockerState (Audit Mode) and
@@ -69,6 +71,7 @@ function Get-ToolkitBitLockerState {
         KeyProtectors       = [string[]]@()
         HasRecoveryPassword = $false
         HasPreBootPin       = $false
+        RequiresBootInput   = $false
         Source              = ''
         Error               = ''
     }
@@ -160,6 +163,9 @@ function Get-ToolkitBitLockerState {
 
     $r.HasRecoveryPassword = (@($r.KeyProtectors) -contains 'RecoveryPassword')
     $r.HasPreBootPin = ((@($r.KeyProtectors) -contains 'TpmPin') -or (@($r.KeyProtectors) -contains 'TpmPinStartupKey'))
+    foreach ($kpName in @('TpmPin', 'TpmStartupKey', 'TpmPinStartupKey', 'ExternalKey', 'Passphrase')) {
+        if (@($r.KeyProtectors) -contains $kpName) { $r.RequiresBootInput = $true }
+    }
     # Protection off on an encrypted volume that still has protectors = suspended
     if ($r.ProtectionOn -eq $false -and $r.ConversionStatus -ne 'FullyDecrypted' -and $r.ConversionStatus -ne 'Unknown' -and @($r.KeyProtectors).Count -gt 0) {
         $r.Protection = 'Suspended'

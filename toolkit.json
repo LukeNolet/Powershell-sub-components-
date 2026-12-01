@@ -1,12 +1,45 @@
 {
   "tool": "PowerShell sub-components",
-  "launcherFiles": ["launcher/Toolkit-Launcher.template.cmd"],
+  "launcherFiles": [
+    "launcher/Toolkit-Launcher.template.cmd"
+  ],
   "versionFiles": [],
   "smokeRun": [
-    { "file": "launcher/Toolkit-Launcher.template.cmd", "args": "/NonInteractive /NoWT", "expectExit": 0, "expectOutput": "Template payload finished" },
-    { "file": "launcher/Toolkit-Launcher.template.cmd", "args": "/NonInteractive /NoWT /Warn", "expectExit": 0, "expectOutput": "Demo warning" },
-    { "file": "launcher/Toolkit-Launcher.template.cmd", "args": "/NonInteractive /NoWT /fail", "expectExit": 2, "expectOutput": "Demo critical" },
-    { "file": "launcher/Toolkit-Launcher.template.cmd", "args": "/NonInteractive /NoWT /Bogus", "expectExit": 0, "expectOutput": "Unknown argument ignored" },
-    { "file": "launcher/Toolkit-Launcher.template.cmd", "args": "/NonInteractive /NoWT /ForcePS5", "expectExit": 0, "expectOutput": "WindowsPowerShell5.1" }
+    {
+      "file": "launcher/Toolkit-Launcher.template.cmd",
+      "args": "/NonInteractive /NoWT",
+      "expectExit": 0,
+      "expectOutput": "Template payload finished"
+    },
+    {
+      "file": "launcher/Toolkit-Launcher.template.cmd",
+      "args": "/NonInteractive /NoWT /Warn",
+      "expectExit": 0,
+      "expectOutput": "Demo warning"
+    },
+    {
+      "file": "launcher/Toolkit-Launcher.template.cmd",
+      "args": "/NonInteractive /NoWT /fail",
+      "expectExit": 2,
+      "expectOutput": "Demo critical"
+    },
+    {
+      "file": "launcher/Toolkit-Launcher.template.cmd",
+      "args": "/NonInteractive /NoWT /Bogus",
+      "expectExit": 0,
+      "expectOutput": "Unknown argument ignored"
+    },
+    {
+      "file": "launcher/Toolkit-Launcher.template.cmd",
+      "args": "/NonInteractive /NoWT /ForcePS5",
+      "expectExit": 0,
+      "expectOutput": "WindowsPowerShell5.1"
+    },
+    {
+      "file": "launcher/Toolkit-Launcher.template.cmd",
+      "args": "/NonInteractive /NoWT",
+      "expectExit": 0,
+      "expectOutput": "SKIPPED\\] Demo risky step"
+    }
   ]
 }

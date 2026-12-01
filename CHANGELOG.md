@@ -4,6 +4,36 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.3.0] - 2026-12-01
+
+### Added
+- `system/Toolkit-UpdateHistory.ps1` 1.0.0: `Get-ToolkitUpdateTimeline` and
+  `Get-ToolkitUpdateKind`, lifted from the Event Viewer tool (PR #3). One dated list of
+  feature updates, quality and preview updates, drivers, DISM/WUSA packages, failures and
+  uninstalls, so a symptom's start date can be matched to the change before it.
+- `tools/sync-components.mjs` (from the Secure Boot tool, PR #2): embeds component files
+  into standalone `.cmd` payloads between `# >>> COMPONENT <path>` and
+  `# <<< COMPONENT <path>` lines; `--check` fails a PR when an embedded copy drifts.
+  The workflow template runs it on every PR.
+- The launcher template now embeds SafeHelpers, Confirm and MemoryCheck the same way and
+  runs the memory check and a typed confirmation (skipped under `/NonInteractive`); a
+  smoke run checks that.
+- `CONTINUE` is a standard confirmation word for going on despite a warning. It is
+  separate from the action words so pre-approving `REPAIR` never accepts a warning.
+
+### Changed
+- `security/Toolkit-BitLockerStatus.ps1` 1.1.0: new `RequiresBootInput`, true when a
+  PIN, startup key or passphrase protector means someone must be present at boot
+  (`HasPreBootPin` alone missed TPM + startup key).
+- `console/Toolkit-Confirm.ps1` 1.0.1 and `console/Toolkit-TimedChoice.ps1` 1.1.0: while
+  a prompt is open, the Toolkit-Activity title and taskbar show "waiting for input"
+  (when Toolkit-Activity is loaded), and the running state comes back afterwards.
+
+### Fixed
+- `console/Toolkit-Activity.ps1` 1.0.1: when the host reports a window width of 20 or
+  less (0 on some hosts), the live status line now uses 79 columns instead of being cut
+  to 20.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added
@@ -22,11 +52,16 @@ Each component also carries its own `Version` line in its header. The format fol
 - Component tests for the four new read-only checks on Windows.
 
 ### Fixed
+- `system/Toolkit-OsInfo.ps1`: Windows Server builds 22000 and later are reported with
+  `Family = Windows Server`, not Windows 11 (found by the Windows CI run on Server 2025).
 - Power source: a laptop on AC with a full battery (`Win32_Battery.BatteryStatus` 3) or
   partially charged (11) was reported as "Unknown" by the Secure Boot copy.
 
 ### Changed
-- README: plain introduction listing what the collection covers and which tools use it.
+- README: plain introduction listing what the collection covers and which tools use it,
+  and a Sources section with the Microsoft Learn pages the components rely on.
+- `.gitattributes`: the repository language shows as PowerShell (`.cmd`/`.bat` counted
+  as PowerShell; Node scripts and web files not counted).
 
 ## [1.1.0] - 2026-12-01
 
