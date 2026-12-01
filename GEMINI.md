@@ -92,6 +92,9 @@ an AI Studio project or a chat is a copy and may be stale.
   `## Sources` section and in the PDF source page:
   `- [Exact page title](URL) - Publisher: what it backs in this repository.`
   Do not cite a page you did not open.
+- GitHub language: every toolkit repository shows as PowerShell. `.gitattributes` maps
+  `.cmd` / `.bat` to PowerShell and hides `.mjs`, `.js`, `.ts`, `.tsx`, `.html`, `.css`
+  from the language bar. Keep those lines when you edit `.gitattributes`.
 - License: MIT, `Copyright (c) 2026 LukeNolet`, identical in every repository. Do not
   change it or add other license text.
 - If you need an acronym that is not on this list, check that Microsoft Learn uses it
