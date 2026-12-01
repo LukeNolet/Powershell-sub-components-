@@ -1,6 +1,6 @@
 # ============================================================================
 # Component : Toolkit-MemoryCheck
-# Version   : 1.0.0
+# Version   : 1.0.1
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
 # Depends on: nothing (read-only)
 # Purpose   : Free-RAM check before a tool starts heavy work. It WARNS and

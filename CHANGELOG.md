@@ -4,6 +4,17 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.3.2] - 2026-12-01
+
+### Added
+- A README in every folder (`components/` and each component group, `docs/`) with a
+  plain explanation of what each file does, its current version and the changelog
+  entries that touched it.
+
+### Changed
+- `system/Toolkit-MemoryCheck.ps1` 1.0.1: version bumped for the 1.3.1 comment change, so
+  two copies with the same version are always identical.
+
 ## [1.3.1] - 2026-12-01
 
 ### Fixed
