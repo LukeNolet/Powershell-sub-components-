@@ -5,6 +5,14 @@ toolkit repositories that copy from it. It tells you what this repository is, wh
 rules are fixed, and what you must never do. When this file and a chat request
 disagree, ask the owner before you break a rule here.
 
+## This repository is the anchor
+
+**https://github.com/LukeNolet/Powershell-sub-components-** (branch `main`) is the single
+source of truth for every shared component, the `LAUNCHER v1` block and the verify
+tools. Every tool repository's AI readme links here. To prevent drift, a shared change
+is made here first, released with a CHANGELOG entry and a `Version` bump, and only then
+copied unchanged into the tools (`node tools/sync-components.mjs` embeds it).
+
 ## What this repository is
 
 The master collection of shared building blocks for five Windows 10/11 maintenance

@@ -44,16 +44,16 @@ component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
 | `console/Toolkit-ScrollbackReplay.ps1` | 1.1.0 | `Enter-ToolkitAltBuffer`, `Exit-ToolkitAltBuffer`, `Wait-ToolkitExitKey`, `Write-Host` proxy | none |
 | `console/Toolkit-SessionGuards.ps1` | 1.0.0 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
 | `console/Toolkit-TimedChoice.ps1` | 1.1.0 | `Read-ToolkitTimedChoice` | SafeHelpers, Activity (optional) |
-| `core/Toolkit-SafeHelpers.ps1` | 1.0.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue` | none |
+| `core/Toolkit-SafeHelpers.ps1` | 1.1.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
 | `io/Toolkit-OutputDir.ps1` | 1.0.0 | `Resolve-ToolkitWritableDir` | none |
 | `logging/Toolkit-Log.ps1` | 1.0.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
 | `secureboot/Toolkit-SecureBootStatus.ps1` | 1.0.1 | `Get-ToolkitSecureBootState` | none |
 | `security/Toolkit-BitLockerStatus.ps1` | 1.1.0 | `Get-ToolkitBitLockerState` | none |
 | `system/Toolkit-MemoryCheck.ps1` | 1.0.0 | `Get-ToolkitMemoryStatus`, `Test-ToolkitFreeMemory` | none |
-| `system/Toolkit-OsInfo.ps1` | 1.0.0 | `Get-ToolkitOsInfo` | none |
-| `system/Toolkit-PendingReboot.ps1` | 1.0.0 | `Get-ToolkitPendingReboot` | none |
+| `system/Toolkit-OsInfo.ps1` | 1.1.0 | `Get-ToolkitOsInfo` | SafeHelpers |
+| `system/Toolkit-PendingReboot.ps1` | 1.1.0 | `Get-ToolkitPendingReboot` | SafeHelpers |
 | `system/Toolkit-PowerSource.ps1` | 1.0.0 | `Get-ToolkitPowerSource` | none |
-| `system/Toolkit-UpdateHistory.ps1` | 1.0.0 | `Get-ToolkitUpdateTimeline`, `Get-ToolkitUpdateKind` | SafeHelpers |
+| `system/Toolkit-UpdateHistory.ps1` | 1.0.1 | `Get-ToolkitUpdateTimeline`, `Get-ToolkitUpdateKind` | SafeHelpers |
 
 The `.cmd` launcher template (admin check, UAC, Windows Terminal handoff, payload
 loader, crash-safe scroll restore) and the verify tooling live in `launcher/` and

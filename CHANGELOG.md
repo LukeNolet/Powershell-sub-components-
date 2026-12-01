@@ -4,6 +4,17 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.3.1] - 2026-12-01
+
+### Fixed
+- 32-bit PowerShell on 64-bit Windows read `HKLM\SOFTWARE` through `WOW6432Node`,
+  where `CurrentVersion` has no `UBR` or `InstallDate` and the servicing keys do not
+  exist. Found by the 32-bit Windows CI run (the update timeline lost the OS install
+  date). `core/Toolkit-SafeHelpers.ps1` 1.1.0 adds `Get-ToolkitRegistryItem` and
+  `Test-ToolkitRegistryKey`, which always read the native 64-bit view, and
+  `Get-ToolkitRegValue` now uses them. `Toolkit-OsInfo` 1.1.0, `Toolkit-PendingReboot`
+  1.1.0 and `Toolkit-UpdateHistory` 1.0.1 use them too.
+
 ## [1.3.0] - 2026-12-01
 
 ### Added

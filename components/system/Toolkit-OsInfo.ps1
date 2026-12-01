@@ -1,8 +1,9 @@
 # ============================================================================
 # Component : Toolkit-OsInfo
-# Version   : 1.0.0
+# Version   : 1.1.0
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
-# Depends on: nothing (read-only registry and CIM)
+# Depends on: core/Toolkit-SafeHelpers.ps1 1.1.0 (Get-ToolkitRegistryItem, so a
+#             32-bit host reads the 64-bit CurrentVersion key)
 # Purpose   : One shared description of the running Windows installation.
 #               Get-ToolkitOsInfo - product, family (Windows 10 / Windows 11 /
 #                                   Windows Server), edition, version, build, UBR,
@@ -22,7 +23,7 @@ function Get-ToolkitOsInfo {
     param()
     $cvPath = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
     $cv = $null
-    try { $cv = Get-ItemProperty -LiteralPath $cvPath -ErrorAction Stop } catch {}
+    try { $cv = Get-ToolkitRegistryItem -Path $cvPath } catch {}
 
     $read = {
         param($Name)

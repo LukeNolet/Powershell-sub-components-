@@ -74,6 +74,10 @@ $os = Get-ToolkitOsInfo
 Assert-True ($os.Build -gt 0 -and -not [string]::IsNullOrEmpty($os.ProductName)) ('Get-ToolkitOsInfo: ' + $os.Summary + ' family=' + $os.Family)
 Assert-True (-not ($os.ProductName -match 'Server' -and $os.Family -ne 'Windows Server')) 'Windows Server is not reported as Windows 11'
 Assert-True (-not ($os.Build -ge 22000 -and $os.ProductName -match '^Windows 10')) 'ProductName corrected for builds 22000+'
+Assert-True ($os.Ubr -ge 0 -and $null -ne $os.InstallDate) ('UBR and install date read from the 64-bit registry view (UBR ' + $os.Ubr + ', installed ' + $os.InstallDate + ')')
+Assert-True ((Get-ToolkitRegValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name 'UBR' -DefaultValue -1) -ge 0) 'Get-ToolkitRegValue reads the 64-bit view'
+Assert-True (Test-ToolkitRegistryKey -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing') 'Test-ToolkitRegistryKey sees the CBS key'
+Assert-True (-not (Test-ToolkitRegistryKey -Path 'HKLM:\SOFTWARE\Toolkit-Does-Not-Exist')) 'Test-ToolkitRegistryKey: missing key'
 Assert-True ($os.Architecture -eq 'x64') ('native architecture seen from this host: ' + $os.Architecture)
 $pr = Get-ToolkitPendingReboot -IncludeFirmware
 Assert-True ($pr.RebootPending -is [bool]) ('Get-ToolkitPendingReboot: pending=' + $pr.RebootPending + ' reasons=' + (@($pr.Reasons) -join '; ') + ' PFRO=' + $pr.PendingFileRenameCount)
@@ -84,6 +88,7 @@ Assert-True ($bl.Protection -in @('On', 'Off', 'Suspended', 'Unknown')) ('Get-To
 
 $n = New-Object System.Collections.Generic.List[string]
 $tl = Get-ToolkitUpdateTimeline -Since (Get-Date).AddDays(-60) -Notes $n
+Assert-True (@($tl.FeatureHistory).Count -ge 1) 'update timeline has the current OS install date (64-bit view)'
 Assert-True (-not [string]::IsNullOrEmpty([string]$tl.CurrentOs.Build)) ('Get-ToolkitUpdateTimeline: current build ' + $tl.CurrentOs.Build + ', ' + @($tl.Updates).Count + ' updates, ' + @($tl.FeatureHistory).Count + ' OS installs/upgrades, ' + @($tl.Drivers).Count + ' driver events, ' + $tl.DefenderCount + ' Defender; notes: ' + (@($n) -join ' | '))
 Assert-True ((Get-ToolkitUpdateKind -Title '2025-10 Cumulative Update for Windows 11 Version 25H2 for x64-based Systems (KB5066835) (26200.6899)') -eq 'Quality') 'update kind: cumulative update'
 Assert-True ((Get-ToolkitUpdateKind -Title 'Feature update to Windows 11, version 25H2') -eq 'FeatureUpdate') 'update kind: feature update'

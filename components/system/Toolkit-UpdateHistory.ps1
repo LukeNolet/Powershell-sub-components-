@@ -1,8 +1,9 @@
 # ============================================================================
 # Component : Toolkit-UpdateHistory
-# Version   : 1.0.0
+# Version   : 1.0.1
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
-# Depends on: core/Toolkit-SafeHelpers.ps1 (Get-ToolkitSafeProperty)
+# Depends on: core/Toolkit-SafeHelpers.ps1 1.1.0 (Get-ToolkitSafeProperty,
+#             Get-ToolkitRegistryItem for the 64-bit CurrentVersion key)
 # Purpose   : One dated, read-only list of everything Windows changed: feature
 #             updates, quality and preview updates, servicing stack, .NET,
 #             Defender (counted, not listed), drivers, packages added by DISM
@@ -114,7 +115,8 @@ function Get-ToolkitUpdateTimeline {
     $cvPath = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
     $current = [PSCustomObject]@{ Version = 'Unknown'; Build = ''; ActiveSince = $null; ProductName = '' }
     try {
-        $cv = Get-ItemProperty -LiteralPath $cvPath -ErrorAction Stop
+        $cv = Get-ToolkitRegistryItem -Path $cvPath
+        if ($null -eq $cv) { throw 'CurrentVersion key not found' }
         $ver = [string](Get-ToolkitSafeProperty -InputObject $cv -PropertyName 'DisplayVersion' -DefaultValue '')
         if ([string]::IsNullOrWhiteSpace($ver)) { $ver = [string](Get-ToolkitSafeProperty -InputObject $cv -PropertyName 'ReleaseId' -DefaultValue 'Unknown') }
         $bld = [string](Get-ToolkitSafeProperty -InputObject $cv -PropertyName 'CurrentBuild' -DefaultValue '')
