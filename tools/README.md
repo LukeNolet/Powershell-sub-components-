@@ -52,6 +52,13 @@ sub-components repo lists its own template.
    `%ProgramFiles%`, the old `::___PS_BEGIN___` marker, and `Sysnative` cmd.exe
    handed to Windows Terminal.
 7. `SHA256SUMS.txt`, when configured, matches every file it lists.
+8. Composability (since 1.6.0, see [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md)),
+   so one tool's modules can sit next to another's in a host or all-in-one script:
+   no PowerShell function is defined twice in a launcher payload; no tool function
+   uses the shared `Toolkit` noun prefix; when `toolkit.json` sets `"functionPrefix"`
+   (for example `"Dc"`), every function the tool defines, in its `components/*.ps1`
+   files and inline in the payload, has a noun starting with that prefix
+   (`Get-DcPhysicalDiskSummary`); tool module files never call `exit`.
 
 ## What check-shared-drift.mjs checks
 
