@@ -26,7 +26,9 @@
 #               AdminForFull  - runs anyway; Partial unless elevated or SYSTEM
 #               SystemForFull - runs anyway; Partial unless SYSTEM
 #               UserForFull   - runs anyway; Partial when running as SYSTEM
-#             A step that throws "access denied" is recorded as AccessDenied,
+#             A step that throws "access denied" (UnauthorizedAccessException,
+#             SecurityException such as "Requested registry access is not
+#             allowed", or a PermissionDenied error) is recorded as AccessDenied,
 #             any other error as Failed; the tool keeps going either way.
 # ============================================================================
 Set-StrictMode -Version 2.0
@@ -88,7 +90,14 @@ function Invoke-ToolkitCollectionStep {
         } else { $row.Status = 'Collected' }
     } catch {
         $msg = $_.Exception.Message
-        if ($_.Exception -is [System.UnauthorizedAccessException] -or $msg -match '(?i)access (is )?denied|0x80070005|unauthorized|PermissionDenied') {
+        # Registry reads throw SecurityException "Requested registry access is not allowed";
+        # the provider may wrap it, so the inner exception and the error category count too.
+        $inner = $_.Exception.InnerException
+        $denied = ($_.Exception -is [System.UnauthorizedAccessException]) -or ($_.Exception -is [System.Security.SecurityException]) -or
+            ($null -ne $inner -and (($inner -is [System.UnauthorizedAccessException]) -or ($inner -is [System.Security.SecurityException]))) -or
+            ([string]$_.CategoryInfo.Category -eq 'PermissionDenied') -or
+            ($msg -match '(?i)access (is )?denied|access is not allowed|0x80070005|unauthorized|PermissionDenied')
+        if ($denied) {
             $row.Status = 'AccessDenied'
             if (-not $row.HowToGetFull) { $row.HowToGetFull = 'Run elevated or as SYSTEM.' }
         } else { $row.Status = 'Failed' }

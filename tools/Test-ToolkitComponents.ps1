@@ -211,7 +211,7 @@ Assert-True ($x -eq 2 -and $cv.Rows[1].Status -eq 'Partial') 'CollectionStep: Ad
 $x = Invoke-ToolkitCollectionStep -Coverage $cv -Name 'user' -Requires User -Context $sy -ScriptBlock { 3 }
 Assert-True ($null -eq $x -and $cv.Rows[2].Status -eq 'Skipped') 'CollectionStep: User step skipped as SYSTEM'
 $x = Invoke-ToolkitCollectionStep -Coverage $cv -Name 'denied' -Context $u -ScriptBlock { [void](Get-ChildItem -LiteralPath 'HKLM:\SECURITY' -ErrorAction Stop) }
-Assert-True ($cv.Rows[3].Status -in @('AccessDenied', 'Collected')) ('CollectionStep: HKLM\SECURITY as this session -> ' + $cv.Rows[3].Status)
+Assert-True ($cv.Rows[3].Status -in @('AccessDenied', 'Collected')) ('CollectionStep: HKLM\SECURITY as this session -> ' + $cv.Rows[3].Status + ' ' + $cv.Rows[3].Reason)
 [void](Add-ToolkitCoverageNote -Coverage $cv -Name 'partial' -Reason 'note')
 $cs = Get-ToolkitCoverageSummary -Coverage $cv
 Assert-True ((-not $cs.Complete) -and $cs.Skipped -eq 2 -and (@(Format-ToolkitCoverageText -Coverage $cv).Count -ge 3)) 'CollectionStep: summary and text'
