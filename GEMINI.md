@@ -18,15 +18,16 @@ copied unchanged into the tools (`node tools/sync-components.mjs` embeds it).
 The master collection of shared building blocks for five Windows 10/11 maintenance
 tools owned by the same person:
 
-| Tool repository | Main script on 2026-12-01 (check that README if it moved) |
+| Tool repository | Main standalone script, kept in the repository root |
 | --- | --- |
-| Windows11-EventViewer-Diagnostic | `scripts/Invoke-EventViewerDiagnostics.cmd` |
-| Windows11-SecureBoot2023-Audit-Enroll | `scripts/Check-SecureBoot2023.cmd`, `scripts/Update-SecureBoot.cmd` |
-| Windows11-AuditMode-Sysprep | `scripts/RUN-IMMEDIATELY-NO-INTERNET-AUDIT-MODE-START.cmd`, `scripts/Run-Sysprep.cmd` |
+| Windows11-EventViewer-Diagnostic | `Invoke-EventViewerDiagnostics.cmd` (plus `-Compat` for older Windows) |
+| Windows11-SecureBoot2023-Audit-Enroll | `Check-SecureBoot2023.cmd`, `Update-SecureBoot.cmd` (plus `-Compat` versions) |
+| Windows11-AuditMode-Sysprep | `RUN-IMMEDIATELY-NO-INTERNET-AUDIT-MODE-START.cmd`, `Run-Sysprep.cmd` |
 | Windows-11-System-Repair-Toolkit | `windows11_repair.cmd` |
-| DiskCheck | `disk-health/Invoke-SafeDiskHealthCheck.cmd` |
+| DiskCheck | `Invoke-SafeDiskHealthCheck.cmd` |
 
-Each tool is a standalone `.cmd` file: a shared `LAUNCHER v1` batch block (admin check,
+The main standalone `.cmd` of every tool stays in the repository root, so a user can
+download that one file and run it. Each tool is a standalone `.cmd` file: a shared `LAUNCHER v1` batch block (admin check,
 UAC, Windows Terminal hand-off) followed by an embedded PowerShell payload after the line
 `#===PS1_START===`. The repositories are the source of truth. Code shown in a web app,
 an AI Studio project or a chat is a copy and may be stale.

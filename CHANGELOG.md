@@ -12,6 +12,8 @@ Each component also carries its own `Version` line in its header. The format fol
   entries that touched it.
 
 ### Changed
+- `GEMINI.md`: main-script table now lists the root `.cmd` files (all five tools keep
+  their main standalone script in the repository root).
 - `system/Toolkit-MemoryCheck.ps1` 1.0.1: version bumped for the 1.3.1 comment change, so
   two copies with the same version are always identical.
 
