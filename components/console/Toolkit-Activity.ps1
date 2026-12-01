@@ -24,7 +24,7 @@
 #                               thread is blocked in a long cmdlet or exe.
 #               4. Taskbar      Windows Terminal tab/taskbar progress (OSC 9;4):
 #                               percent when known, indeterminate otherwise,
-#                               paused (yellow) while waiting for input.
+#                               warning state (yellow) while waiting for input.
 #
 #   Start-ToolkitActivity            -Name <tool> [-TotalSteps <n>] [-NoHeartbeat]
 #   Set-ToolkitActivityStep          -Step <n> -Label <text> [-Percent <0-100>]

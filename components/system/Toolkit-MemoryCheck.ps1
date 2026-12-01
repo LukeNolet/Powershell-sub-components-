@@ -11,10 +11,10 @@
 #               Test-ToolkitFreeMemory  - compare with a minimum (and optional
 #                                         recommended) value and print one line
 #
-# Data source: Win32_OperatingSystem (FreePhysicalMemory = memory available to
-# programs, which includes the standby cache; TotalVisibleMemorySize; and
-# FreeVirtualMemory = commit still available). Values are reported by WMI in
-# KB. Fallbacks: Get-WmiObject (Windows PowerShell 5.1) and
+# Data source: Win32_OperatingSystem (FreePhysicalMemory = physical memory
+# "currently unused and available", TotalVisibleMemorySize, and
+# FreeVirtualMemory = virtual memory currently unused and available). WMI
+# reports all three in kilobytes. Fallbacks: Get-WmiObject (Windows PowerShell 5.1) and
 # Microsoft.VisualBasic.Devices.ComputerInfo.
 #
 # Thresholds are per tool. The values in README.md are toolkit guidance from
