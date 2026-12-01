@@ -37,6 +37,8 @@ component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
 
 ## Catalogue
 
+Each folder has its own README with a plain explanation: [`components/`](components/README.md).
+
 | Component | Version | Functions | Depends on |
 | --- | --- | --- | --- |
 | `console/Toolkit-Activity.ps1` | 1.0.1 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
@@ -49,7 +51,7 @@ component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
 | `logging/Toolkit-Log.ps1` | 1.0.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
 | `secureboot/Toolkit-SecureBootStatus.ps1` | 1.0.1 | `Get-ToolkitSecureBootState` | none |
 | `security/Toolkit-BitLockerStatus.ps1` | 1.1.0 | `Get-ToolkitBitLockerState` | none |
-| `system/Toolkit-MemoryCheck.ps1` | 1.0.0 | `Get-ToolkitMemoryStatus`, `Test-ToolkitFreeMemory` | none |
+| `system/Toolkit-MemoryCheck.ps1` | 1.0.1 | `Get-ToolkitMemoryStatus`, `Test-ToolkitFreeMemory` | none |
 | `system/Toolkit-OsInfo.ps1` | 1.1.0 | `Get-ToolkitOsInfo` | SafeHelpers |
 | `system/Toolkit-PendingReboot.ps1` | 1.1.0 | `Get-ToolkitPendingReboot` | SafeHelpers |
 | `system/Toolkit-PowerSource.ps1` | 1.0.0 | `Get-ToolkitPowerSource` | none |
