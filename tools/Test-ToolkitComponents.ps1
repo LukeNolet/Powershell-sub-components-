@@ -1,5 +1,5 @@
 # Component : tools/Test-ToolkitComponents.ps1
-# Version   : 1.0.0
+# Version   : 1.1.0
 # Requires  : Windows PowerShell 5.1 (32-bit or 64-bit) or PowerShell 7.x, Windows
 # Purpose   : Windows-side behaviour tests for the shared components in this
 #             repository. Read-only: nothing is changed on the runner except
@@ -93,6 +93,38 @@ Assert-True (-not [string]::IsNullOrEmpty([string]$tl.CurrentOs.Build)) ('Get-To
 Assert-True ((Get-ToolkitUpdateKind -Title '2025-10 Cumulative Update for Windows 11 Version 25H2 for x64-based Systems (KB5066835) (26200.6899)') -eq 'Quality') 'update kind: cumulative update'
 Assert-True ((Get-ToolkitUpdateKind -Title 'Feature update to Windows 11, version 25H2') -eq 'FeatureUpdate') 'update kind: feature update'
 Assert-True ((Get-ToolkitUpdateKind -Title 'Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.441.1.0)') -eq 'Defender') 'update kind: Defender'
+
+# --- 1.3.5 recheck: argument quoting, drive roots, BitLocker rule, log paths ---
+$q = [char]34
+Assert-True ((ConvertTo-ToolkitArgumentString -ArgumentList @('/Source:C:\Mount Dir\')) -eq ($q + '/Source:C:\Mount Dir\\' + $q)) 'argument ending in a backslash keeps its closing quote'
+Assert-True ((ConvertTo-ToolkitArgumentString -ArgumentList @('say "hi"')) -eq ($q + 'say \' + $q + 'hi\' + $q + $q)) 'embedded quotes are escaped'
+Assert-True ((ConvertTo-ToolkitArgumentString -ArgumentList @('C:\a\b', '')) -eq ('C:\a\b ' + $q + $q)) 'plain argument untouched, empty argument quoted'
+# -Command joins trailing arguments into the command text, so the trailing # makes them a comment
+$childCode = 'exit ([Environment]::GetCommandLineArgs()[-1].Length) #'
+$res = Invoke-ToolkitProcessWithActivity -FilePath $ps5 -ArgumentList @('-NoProfile', '-NonInteractive', '-Command', $childCode, 'C:\Mount Dir\') -Label 'argv' -Quiet
+Assert-True ($res.ExitCode -eq 13) ('child received "C:\Mount Dir\" as one 13-character argument (got length ' + $res.ExitCode + ')')
+
+$root = [System.IO.Path]::GetPathRoot([System.IO.Path]::GetTempPath())
+$picked = Resolve-ToolkitWritableDir -PreferredDir $root
+Assert-True ($picked -notmatch '^[A-Za-z]:$') ('Resolve-ToolkitWritableDir keeps a drive root rooted (' + $root + ' -> ' + $picked + ')')
+
+Assert-True ((Resolve-ToolkitBitLockerProtection -ProtectionOn $false -ConversionStatus 'EncryptionInProgress' -KeyProtectorCount 2) -eq 'Off') 'BitLocker: encryption in progress is Off, not Suspended'
+Assert-True ((Resolve-ToolkitBitLockerProtection -ProtectionOn $false -ConversionStatus 'FullyEncrypted' -KeyProtectorCount 2) -eq 'Suspended') 'BitLocker: fully encrypted with protection off is Suspended'
+Assert-True ((Resolve-ToolkitBitLockerProtection -ProtectionOn $false -ConversionStatus 'FullyEncrypted' -KeyProtectorCount 0) -eq 'Off') 'BitLocker: no protectors (key in the clear) is Off'
+Assert-True ((Resolve-ToolkitBitLockerProtection -ProtectionOn $true -ConversionStatus 'FullyEncrypted' -KeyProtectorCount 1) -eq 'On') 'BitLocker: On'
+Assert-True ((Resolve-ToolkitBitLockerProtection -ProtectionOn $null) -eq 'Unknown') 'BitLocker: unknown stays Unknown'
+
+$logRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('tk log [' + [Guid]::NewGuid().ToString('N').Substring(0, 6) + ']')
+[void][System.IO.Directory]::CreateDirectory($logRoot)
+$env:TOOLKIT_NO_LOG = ''
+$lp = Initialize-ToolkitLog -PreferredDir $logRoot -Prefix 'Test'
+$trOn = $script:ToolkitTranscriptOn
+$trPath = $script:ToolkitTranscriptPath
+Write-ToolkitLog 'log line'
+Stop-ToolkitLog -ExitCode 0
+Assert-True (-not [string]::IsNullOrEmpty($lp) -and $lp.StartsWith($logRoot)) ('Initialize-ToolkitLog uses a folder with [ ] in its name (' + $lp + ')')
+Assert-True ($trOn -and [System.IO.File]::Exists($trPath)) 'transcript starts in a folder with [ ] in its name'
+try { [System.IO.Directory]::Delete($logRoot, $true) } catch {}
 
 # --- Existing components ---------------------------------------------------
 $sb = Get-ToolkitSecureBootState

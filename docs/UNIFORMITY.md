@@ -27,7 +27,7 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | `system/Toolkit-PendingReboot.ps1` | yes | yes | yes | yes | no |
 | `system/Toolkit-PowerSource.ps1` | no | yes | no | yes | no |
 | `system/Toolkit-UpdateHistory.ps1` | yes (the origin) | no | no | no | no |
-| `security/Toolkit-BitLockerStatus.ps1` | no | yes | no (see below) | yes | yes |
+| `security/Toolkit-BitLockerStatus.ps1` | yes (since 2.7.1) | yes | no (see below) | yes | yes |
 | `secureboot/Toolkit-SecureBootStatus.ps1` | yes | no (full audit is its own) | no | no | no |
 
 ## Local helpers that stay, and why

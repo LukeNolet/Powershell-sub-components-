@@ -4,6 +4,57 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.3.5] - 2026-12-01
+
+Ultra-deep recheck: every component and the launcher read line by line against
+32-bit and 64-bit Windows PowerShell 5.1, PowerShell 7, non-English Windows, ARM64,
+Constrained Language Mode, paths with spaces and brackets, USB drive roots and Ctrl+C.
+Every tool must copy the changed files and run `node tools/sync-components.mjs` and
+`node tools/sync-launcher.mjs`; the drift check fails until it does.
+
+### Fixed
+- `console/Toolkit-Activity.ps1` 1.0.2: `Invoke-ToolkitProcessWithActivity` quoted
+  arguments without the Windows rules for backslashes, so a value ending in `\` inside
+  quotes (`/Source:"C:\Mount Dir\"`, `/ScratchDir:"D:\Temp Dir\"`) escaped its own
+  closing quote and the program saw a broken argument. Arguments now follow the
+  CommandLineToArgvW rules. An exit code that cannot be read is reported as -1, never
+  as 0 (success).
+- `security/Toolkit-BitLockerStatus.ps1` 1.1.1: a volume still being encrypted (or with
+  encryption paused) was reported as `Suspended`. Microsoft documents PROTECTION OFF for
+  partially encrypted volumes too, so only a fully encrypted volume with key protectors
+  and protection off is `Suspended` now. The rule is in the new
+  `Resolve-ToolkitBitLockerProtection` and tested offline.
+- `logging/Toolkit-Log.ps1` 1.0.1: `Start-Transcript -Path` reads `[` and `]` as
+  wildcards, so in a folder such as `Tools [2025]` the transcript silently never
+  started. It now uses `-LiteralPath` (log folder created with .NET for the same reason).
+- `system/Toolkit-OsInfo.ps1` 1.1.1: an x64 PowerShell 7 running emulated on an ARM64 PC
+  sees `PROCESSOR_ARCHITECTURE=AMD64` and no `PROCESSOR_ARCHITEW6432`, so the PC was
+  reported as x64. The native value now comes from the machine-wide
+  `Session Manager\Environment\PROCESSOR_ARCHITECTURE`.
+- `console/Toolkit-SessionGuards.ps1` 1.0.1: VT support was assumed whenever
+  `WT_SESSION` was set. A console window opened from Windows Terminal inherits that
+  variable but is conhost, so the no-scroll and taskbar escape codes could print as
+  text. The console mode is now checked (and VT turned on) in every case, and taskbar
+  codes are only written when VT is on.
+- `io/Toolkit-OutputDir.ps1` 1.0.1: run from the root of a USB drive, the output folder
+  came back as `E:` (the current folder on E:) instead of `E:\`.
+- Launcher block: the crash-safety replay printed the UTF-8 replay file with `type`,
+  which garbles accented and non-Latin text on non-English Windows; PowerShell prints
+  it now and `type` is only the fallback. Ctrl+C or Ctrl+Break (exit code
+  -1073741510, STATUS_CONTROL_C_EXIT) is reported as exit code 1 (cancelled) as the
+  exit-code contract says. In Constrained Language Mode (AppLocker or WDAC) the payload
+  loader used to fail with a .NET method error; it now says plainly that the tool needs
+  FullLanguage mode.
+
+### Added
+- `tools/Test-ToolkitComponents.ps1` 1.1.0: tests for argument quoting (including a
+  real child process receiving `C:\Mount Dir\` as one argument), drive-root output
+  folders, the BitLocker protection rule and logging into a folder with `[ ]`.
+
+### Changed
+- `docs/UNIFORMITY.md`: Event Viewer now uses `security/Toolkit-BitLockerStatus.ps1`
+  (it parsed English `manage-bde` text before).
+
 ## [1.3.4] - 2026-12-01
 
 ### Added

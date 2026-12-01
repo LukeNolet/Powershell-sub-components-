@@ -1,6 +1,6 @@
 # logging
 
-`Toolkit-Log.ps1` (1.0.0) writes a UTF-8 debug log and a PowerShell transcript for each
+`Toolkit-Log.ps1` (1.0.1) writes a UTF-8 debug log and a PowerShell transcript for each
 run, unless the tool was started with `/NoLog`.
 
 | Function | What it does |
@@ -12,4 +12,5 @@ run, unless the tool was started with `/NoLog`.
 
 ## Changes
 
+- 1.0.1 (1.3.5): the transcript starts with `-LiteralPath`, so a folder with `[` `]` in its name works.
 - 1.0.0: first version, from the Audit Mode tool. Details: [`CHANGELOG.md`](../../CHANGELOG.md).
