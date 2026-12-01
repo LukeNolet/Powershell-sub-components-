@@ -1,17 +1,23 @@
 # PowerShell sub-components for Windows 10 and 11 tools
 
-Shared PowerShell and batch building blocks used by five Windows maintenance scripts:
+Shared PowerShell and batch building blocks used by six Windows maintenance scripts:
 [Event Viewer Diagnostic](https://github.com/LukeNolet/Windows11-EventViewer-Diagnostic),
 [Secure Boot 2023 Audit and Enroll](https://github.com/LukeNolet/Windows11-SecureBoot2023-Audit-Enroll),
 [Audit Mode and Sysprep](https://github.com/LukeNolet/Windows11-AuditMode-Sysprep),
-[System Repair Toolkit](https://github.com/LukeNolet/Windows-11-System-Repair-Toolkit) and
-[DiskCheck](https://github.com/LukeNolet/DiskCheck).
+[System Repair Toolkit](https://github.com/LukeNolet/Windows-11-System-Repair-Toolkit),
+[DiskCheck](https://github.com/LukeNolet/DiskCheck) and
+[Intune MDM Diagnostic](https://github.com/LukeNolet/Windows11-Intune-MDM-Diagnostic).
 
 It holds one tested copy of the pieces every tool needs: an elevating `.cmd` launcher
 that hands over to PowerShell 7 or Windows PowerShell 5.1, console guards, a scrollback
 replay, a running indicator that replaces `Write-Progress`, typed confirmations for
 risky steps, a free-memory check, logging, and read-only checks for the Windows build,
-pending restarts, power source, BitLocker and Secure Boot certificates. Everything runs
+pending restarts, power source, BitLocker and Secure Boot certificates. Since 1.4.0 it
+also holds the diagnostic building blocks a new tool would otherwise rewrite: commands
+with a time limit, Windows error-code names, registry reads that say why a key is
+empty, `dsregcmd /status` parsing, service, scheduled task, Store app, TPM, time and
+component store state, network reachability tests, event recency labels, read-only
+Microsoft Graph requests, and report sanitizing and evidence packaging. Everything runs
 on Windows PowerShell 5.1 (32-bit and 64-bit) and PowerShell 7, and is checked on every
 pull request on GitHub's Windows runners.
 
@@ -43,20 +49,38 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 
 | Component | Version | Functions | Depends on |
 | --- | --- | --- | --- |
+| `apps/Toolkit-AppxState.ps1` | 1.0.0 | `Get-ToolkitAppxPackageState` | BoundedCommand |
+| `cloud/Toolkit-GraphRequest.ps1` | 1.0.0 | `Invoke-ToolkitGraphGet`, `Get-ToolkitGraphErrorInfo` | SafeHelpers; `Microsoft.Graph.Authentication` at run time |
 | `console/Toolkit-Activity.ps1` | 1.0.3 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
 | `console/Toolkit-Confirm.ps1` | 1.0.1 | `Read-ToolkitTypedConfirmation` | Activity (optional) |
 | `console/Toolkit-ScrollbackReplay.ps1` | 1.1.0 | `Enter-ToolkitAltBuffer`, `Exit-ToolkitAltBuffer`, `Wait-ToolkitExitKey`, `Write-Host` proxy | none |
 | `console/Toolkit-SessionGuards.ps1` | 1.0.1 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
 | `console/Toolkit-TimedChoice.ps1` | 1.1.0 | `Read-ToolkitTimedChoice` | SafeHelpers, Activity (optional) |
 | `core/Toolkit-SafeHelpers.ps1` | 1.1.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
+| `core/Toolkit-BoundedCommand.ps1` | 1.0.0 | `Invoke-ToolkitBoundedCommand` | none |
+| `core/Toolkit-ExecutionContext.ps1` | 1.0.0 | `Get-ToolkitExecutionContext` | SafeHelpers, BoundedCommand |
+| `core/Toolkit-HResult.ps1` | 1.0.0 | `ConvertTo-ToolkitHResult`, `Get-ToolkitHResultsFromText`, `Get-ToolkitHResultInfo`, `Format-ToolkitHResultList` | none |
+| `core/Toolkit-RegistryTree.ps1` | 1.0.0 | `Get-ToolkitRegistryKeyState`, `Get-ToolkitRegistryTree`, `Open-ToolkitRegistryKeyChecked`, `Get-ToolkitDictValue`, `Test-ToolkitGuid`, `ConvertTo-ToolkitGuidKey` | SafeHelpers |
+| `events/Toolkit-EventRecency.ps1` | 1.0.0 | `Get-ToolkitRecencyStatus`, `Test-ToolkitCurrentStatus`, `Get-ToolkitEventSignatures`, `Get-ToolkitEventChannelList` | none |
+| `identity/Toolkit-Dsregcmd.ps1` | 1.0.0 | `Get-ToolkitDsregStatus`, `ConvertFrom-ToolkitDsregOutput`, `Resolve-ToolkitJoinType`, `Get-ToolkitDsregField` | BoundedCommand, RegistryTree, ExecutionContext |
+| `io/Toolkit-EvidenceFolder.ps1` | 1.0.0 | `Set-ToolkitAdminOnlyAcl`, `New-ToolkitZipFromFolder` | none |
 | `io/Toolkit-OutputDir.ps1` | 1.0.1 | `Resolve-ToolkitWritableDir` | none |
+| `io/Toolkit-Sanitize.ps1` | 1.0.0 | `New-ToolkitSanitizer`, `ConvertTo-ToolkitSanitizedText`, `Get-ToolkitSanitizerToken`, `Export-ToolkitSanitizedCopy` | none |
 | `logging/Toolkit-Log.ps1` | 1.0.1 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
+| `network/Toolkit-EndpointTest.ps1` | 1.0.0 | `Test-ToolkitTcpPort`, `Test-ToolkitTlsHandshake`, `Test-ToolkitHttpReachability`, `Get-ToolkitProxyConfiguration` | BoundedCommand, RegistryTree |
 | `secureboot/Toolkit-SecureBootStatus.ps1` | 1.0.1 | `Get-ToolkitSecureBootState` | none |
 | `security/Toolkit-BitLockerStatus.ps1` | 1.1.1 | `Get-ToolkitBitLockerState`, `Resolve-ToolkitBitLockerProtection` | none |
+| `security/Toolkit-CertificateKey.ps1` | 1.0.0 | `Test-ToolkitPrivateKeyAccess` | none |
+| `security/Toolkit-LocalAdmins.ps1` | 1.0.0 | `Get-ToolkitLocalAdministrators` | none |
+| `system/Toolkit-ComponentHealth.ps1` | 1.0.0 | `ConvertFrom-ToolkitDismCheckHealth`, `ConvertFrom-ToolkitSfcVerify`, `Get-ToolkitCbsSummary`, `Get-ToolkitFileSignatureInfo` | none |
 | `system/Toolkit-MemoryCheck.ps1` | 1.0.1 | `Get-ToolkitMemoryStatus`, `Test-ToolkitFreeMemory` | none |
 | `system/Toolkit-OsInfo.ps1` | 1.1.1 | `Get-ToolkitOsInfo` | SafeHelpers |
 | `system/Toolkit-PendingReboot.ps1` | 1.1.0 | `Get-ToolkitPendingReboot` | SafeHelpers |
 | `system/Toolkit-PowerSource.ps1` | 1.0.0 | `Get-ToolkitPowerSource` | none |
+| `system/Toolkit-ScheduledTaskState.ps1` | 1.0.0 | `Get-ToolkitScheduledTaskState` | SafeHelpers, HResult |
+| `system/Toolkit-ServiceState.ps1` | 1.0.0 | `Get-ToolkitServiceState` | BoundedCommand |
+| `system/Toolkit-TimeSync.ps1` | 1.0.0 | `Get-ToolkitTimeSync` | BoundedCommand |
+| `system/Toolkit-TpmStatus.ps1` | 1.0.0 | `Get-ToolkitTpmStatus` | SafeHelpers |
 | `system/Toolkit-UpdateHistory.ps1` | 1.0.1 | `Get-ToolkitUpdateTimeline`, `Get-ToolkitUpdateKind` | SafeHelpers |
 
 The `.cmd` launcher template (admin check, UAC, Windows Terminal handoff, payload
@@ -89,6 +113,37 @@ pending restart, because many installers leave entries there permanently.
 dates come from Windows Update history (treated as UTC and converted to local time), the hotfix list,
 the Setup and System event logs and the `HKLM\SYSTEM\Setup\Source OS` keys that Windows
 writes at each feature update.
+
+## Diagnostic building blocks (1.4.0)
+
+Written for the Intune MDM diagnostic tool and moved here so the next diagnostic tool
+starts from them instead of copying code. All read-only except `Set-ToolkitAdminOnlyAcl`,
+which changes only the ACL of the folder it is given (the tool's own output folder).
+
+```powershell
+$r   = Invoke-ToolkitBoundedCommand -FilePath 'nltest.exe' -Arguments @('/dsgetdc:contoso.example') -TimeoutSeconds 60
+                                    # ExitCode, Output[], ErrorText, TimedOut (program stopped), DurationSeconds
+$hex = ConvertTo-ToolkitHResult -2145910748              # '0x80180024'
+$why = Get-ToolkitHResultInfo $hex                       # Name MENROLL_E_PROV_SSLCERTNOTFOUND, Meaning, Area
+$key = Get-ToolkitRegistryKeyState -Path 'HKLM:\SOFTWARE\Microsoft\Enrollments'
+                                    # Status Present | Empty | MissingKey | AccessDenied | Error
+$ctx = Get-ToolkitExecutionContext  # ContextKind SYSTEM | ElevatedUser | StandardUser, signed-in user
+$dsr = Get-ToolkitDsregStatus -Context $ctx
+                                    # Fields, JoinType HybridJoined | EntraJoined | DomainJoined | Workgroup, Notes
+$svc = Get-ToolkitServiceState -Name 'DmEnrollmentSvc'   # Assessment Running | StoppedNormal | Disabled | Missing ...
+$tsk = Get-ToolkitScheduledTaskState -TaskPath '\Microsoft\Windows\EnterpriseMgmt\*'
+$app = Get-ToolkitAppxPackageState -Name 'Microsoft.CompanyPortal' -AllUsers $true
+$tls = Test-ToolkitTlsHandshake -HostName 'enrollment.manage.microsoft.com'
+$sig = Get-ToolkitEventSignatures -Rows $rows             # Status ONGOING | RECENT | QUIET | HISTORICAL | NEW
+$san = New-ToolkitSanitizer -Literals @($env:COMPUTERNAME)
+Export-ToolkitSanitizedCopy -SourceDir $runDir -DestDir ($runDir + '_Sanitized') -Sanitizer $san
+```
+
+Each folder README explains its functions: [`core/`](components/core/README.md),
+[`identity/`](components/identity/README.md), [`events/`](components/events/README.md),
+[`network/`](components/network/README.md), [`cloud/`](components/cloud/README.md),
+[`apps/`](components/apps/README.md), [`io/`](components/io/README.md),
+[`security/`](components/security/README.md), [`system/`](components/system/README.md).
 
 ## Running indicator and progress (no Write-Progress)
 
@@ -146,7 +201,8 @@ typed before the prompt are discarded. Non-interactive runs return `$false` unle
 `TOOLKIT_CONFIRM` was set to that exact word before the tool started
 (`set TOOLKIT_CONFIRM=REPAIR`). Standard words: `REPAIR` (DISM, SFC, cleanup),
 `RESTART` (reboot), `APPLY` (policy, registry or Secure Boot changes), `SYSPREP`
-(Sysprep reseal with `/oobe`), `GENERALIZE` (Sysprep `/generalize`, which cannot be
+(Sysprep reseal with `/oobe`), `ENROLL` (re-run an existing MDM enrollment task),
+`GENERALIZE` (Sysprep `/generalize`, which cannot be
 undone), `SUSPEND` (BitLocker suspension), `CONTINUE` (go on despite a warning such
 as battery power, a busy servicing stack or a dirty volume). `CONTINUE` is kept separate
 on purpose: `TOOLKIT_CONFIRM=REPAIR` in an unattended run never also accepts a warning.
@@ -220,6 +276,23 @@ pauses. A clean exit deletes the file.
 - [SetThreadExecutionState function](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate) - Microsoft Learn: session-only sleep guard.
 - [IUpdateHistoryEntry::get_Date](https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdatehistoryentry-get_date) - Microsoft Learn: Windows Update history date used by the update timeline (the page does not state the time zone).
 - [IUpdateHistoryEntry interface](https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nn-wuapi-iupdatehistoryentry) - Microsoft Learn: history entry fields read by the update timeline.
+- [Troubleshoot devices by using the dsregcmd command](https://learn.microsoft.com/en-us/entra/identity/devices/troubleshoot-device-dsregcmd) - Microsoft Learn: `dsregcmd /status` fields and sections, SYSTEM versus user context, read by `identity/Toolkit-Dsregcmd.ps1`.
+- [MDM registration error values](https://learn.microsoft.com/en-us/windows/win32/mdmreg/mdm-registration-constants) - Microsoft Learn: the `MENROLL_E_...` codes in `core/Toolkit-HResult.ps1`.
+- [System Error Codes (0-499)](https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--0-499-) - Microsoft Learn: Win32 codes such as `0x80070002` and `0x80070005` in `core/Toolkit-HResult.ps1`.
+- [2.3.1 NTSTATUS Values](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55) - Microsoft Learn: `0xC0000005` in `core/Toolkit-HResult.ps1`.
+- [Service Trigger Events](https://learn.microsoft.com/en-us/windows/win32/services/service-trigger-events) - Microsoft Learn: trigger-start services and `sc qtriggerinfo`, used by `system/Toolkit-ServiceState.ps1`.
+- [Get-ScheduledTaskInfo](https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/get-scheduledtaskinfo?view=windowsserver2025-ps) - Microsoft Learn: last run time and last task result in `system/Toolkit-ScheduledTaskState.ps1`.
+- [Get-AppxPackage](https://learn.microsoft.com/en-us/powershell/module/appx/get-appxpackage?view=windowsserver2025-ps) - Microsoft Learn: per-user package state in `apps/Toolkit-AppxState.ps1`.
+- [Get-AppxProvisionedPackage](https://learn.microsoft.com/en-us/powershell/module/dism/get-appxprovisionedpackage?view=windowsserver2025-ps) - Microsoft Learn: provisioned for new users in `apps/Toolkit-AppxState.ps1`.
+- [Get-WinEvent](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent) - Microsoft Learn: `-ListLog` channel listing in `events/Toolkit-EventRecency.ps1`.
+- [netsh winhttp](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-winhttp) - Microsoft Learn: reading the WinHTTP proxy in `network/Toolkit-EndpointTest.ps1`.
+- [Windows Time service tools and settings](https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings) - Microsoft Learn: `w32tm /query /status` in `system/Toolkit-TimeSync.ps1`.
+- [Repair a Windows Image](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/repair-a-windows-image?view=windows-11) - Microsoft Learn: DISM `/CheckHealth` results parsed by `system/Toolkit-ComponentHealth.ps1`.
+- [sfc](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sfc) - Microsoft Learn: `/VERIFYONLY` results parsed by `system/Toolkit-ComponentHealth.ps1`.
+- [Get-AuthenticodeSignature](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature?view=powershell-7.6) - Microsoft Learn: file signatures in `system/Toolkit-ComponentHealth.ps1`.
+- [RSACertificateExtensions.GetRSAPrivateKey(X509Certificate2) Method](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.rsacertificateextensions.getrsaprivatekey?view=net-10.0) - Microsoft Learn: the private key access test in `security/Toolkit-CertificateKey.ps1`.
+- [Microsoft Graph throttling guidance](https://learn.microsoft.com/en-us/graph/throttling) - Microsoft Learn: 429 responses, `Retry-After` and back-off in `cloud/Toolkit-GraphRequest.ps1`.
+- [Invoke-MgGraphRequest](https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.authentication/invoke-mggraphrequest?view=graph-powershell-1.0) - Microsoft Learn: the read-only GET in `cloud/Toolkit-GraphRequest.ps1`.
 
 ## License
 

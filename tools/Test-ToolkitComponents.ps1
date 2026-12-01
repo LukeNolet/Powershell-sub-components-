@@ -1,5 +1,5 @@
 # Component : tools/Test-ToolkitComponents.ps1
-# Version   : 1.1.0
+# Version   : 1.2.0
 # Requires  : Windows PowerShell 5.1 (32-bit or 64-bit) or PowerShell 7.x, Windows
 # Purpose   : Windows-side behaviour tests for the shared components in this
 #             repository. Read-only: nothing is changed on the runner except
@@ -132,6 +132,73 @@ Assert-True (-not [string]::IsNullOrEmpty($sb.Verdict)) ('Get-ToolkitSecureBootS
 Assert-True ((Get-ToolkitItemCount -Items @(1, 2, 3)) -eq 3) 'Get-ToolkitItemCount'
 $n = Invoke-ToolkitNativeCommand -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -Arguments @('/d', '/c', 'exit 7')
 Assert-True ($n.ExitCode -eq 7) 'Invoke-ToolkitNativeCommand exit code'
+
+# --- 1.4.0 components (first used by the Intune MDM diagnostic tool) -------
+$b = Invoke-ToolkitBoundedCommand -FilePath 'cmd.exe' -Arguments @('/d', '/c', 'echo bounded& exit 4') -TimeoutSeconds 30
+Assert-True ($b.ExitCode -eq 4 -and (@($b.Output) -contains 'bounded') -and -not $b.TimedOut) ('Invoke-ToolkitBoundedCommand: exit code and output (exit ' + $b.ExitCode + ')')
+$b = Invoke-ToolkitBoundedCommand -FilePath $ps5 -Arguments @('-NoProfile', '-NonInteractive', '-Command', 'Start-Sleep -Seconds 30') -TimeoutSeconds 2
+Assert-True ($b.TimedOut) 'Invoke-ToolkitBoundedCommand stops a program at the time limit'
+Assert-True ((ConvertTo-ToolkitHResult -2145910748) -eq '0x80180024') 'ConvertTo-ToolkitHResult: signed decimal'
+Assert-True ((ConvertTo-ToolkitHResult 2149056548) -eq '0x80180024') 'ConvertTo-ToolkitHResult: unsigned decimal'
+Assert-True ((ConvertTo-ToolkitHResult '0x80180024') -eq '0x80180024') 'ConvertTo-ToolkitHResult: hex text'
+Assert-True ((Get-ToolkitHResultInfo '0x80180024').Name -eq 'MENROLL_E_PROV_SSLCERTNOTFOUND') 'Get-ToolkitHResultInfo names a documented code'
+Assert-True (@(Get-ToolkitHResultsFromText 'a 0x80180024 b 0x80180024 c 0x80070005').Count -eq 2) 'Get-ToolkitHResultsFromText returns each code once'
+Assert-True ((Get-ToolkitRegistryKeyState -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').Status -eq 'Present') 'Get-ToolkitRegistryKeyState: Present'
+Assert-True ((Get-ToolkitRegistryKeyState -Path 'HKLM:\SOFTWARE\Toolkit-Does-Not-Exist').Status -eq 'MissingKey') 'Get-ToolkitRegistryKeyState: MissingKey'
+Assert-True (@(Get-ToolkitRegistryTree -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -MaxDepth 1 -MaxKeys 5).Count -le 5) 'Get-ToolkitRegistryTree honours MaxKeys'
+Assert-True ((ConvertTo-ToolkitGuidKey '{00000000-0000-0000-0000-00000000abcd}') -eq '00000000-0000-0000-0000-00000000ABCD') 'ConvertTo-ToolkitGuidKey strips braces and upper-cases'
+Assert-True ((Get-ToolkitDictValue -Dictionary @{ a = 1 } -Name 'b' -Default 'x') -eq 'x') 'Get-ToolkitDictValue default'
+$now = Get-Date
+Assert-True ((Get-ToolkitRecencyStatus -LastSeen $now.AddHours(-1) -Count 5 -ActiveDays 3 -Now $now) -eq 'ONGOING') 'recency: ONGOING'
+Assert-True ((Get-ToolkitRecencyStatus -LastSeen $now.AddDays(-4) -Now $now) -eq 'QUIET') 'recency: QUIET'
+Assert-True ((Get-ToolkitRecencyStatus -LastSeen $now.AddDays(-30) -Now $now) -eq 'HISTORICAL') 'recency: HISTORICAL'
+$ch = Get-ToolkitEventChannelList -Patterns @('System') -Wanted @('System', 'Toolkit-Missing/Channel')
+Assert-True ((@($ch.Present | ForEach-Object { $_.LogName }) -contains 'System') -and (@($ch.Missing) -contains 'Toolkit-Missing/Channel')) 'Get-ToolkitEventChannelList: present and missing channels'
+$f = ConvertFrom-ToolkitDsregOutput -Lines @('+----+', '| Device State |', '+----+', '  AzureAdJoined : YES', '  DomainJoined : NO', '  DeviceId : 00000000-0000-0000-0000-000000000000')
+Assert-True ($f['AzureAdJoined'] -eq 'YES' -and $f['Device State/DomainJoined'] -eq 'NO') 'ConvertFrom-ToolkitDsregOutput: plain and section fields'
+Assert-True ((Resolve-ToolkitJoinType -AzureAdJoined 'YES' -DomainJoined 'YES') -eq 'HybridJoined') 'Resolve-ToolkitJoinType: hybrid'
+Assert-True ((Resolve-ToolkitJoinType -AzureAdJoined 'NO' -DomainJoined 'NO') -eq 'Workgroup') 'Resolve-ToolkitJoinType: workgroup'
+$ctx = Get-ToolkitExecutionContext
+Assert-True ($ctx.ContextKind -in @('SYSTEM', 'ElevatedUser', 'StandardUser')) ('Get-ToolkitExecutionContext: ' + $ctx.ContextKind)
+$ds = Get-ToolkitDsregStatus -Context $ctx
+Assert-True ($ds.Ran -is [bool]) ('Get-ToolkitDsregStatus: ran=' + $ds.Ran + ' join=' + $ds.JoinType)
+Assert-True ((ConvertFrom-ToolkitDismCheckHealth -Lines @('No component store corruption detected.') -ExitCode 0) -eq 'Healthy') 'DISM CheckHealth parser'
+Assert-True ((ConvertFrom-ToolkitSfcVerify -Lines @('Windows Resource Protection found integrity violations.') -ExitCode 0) -eq 'ViolationsFound') 'SFC verify parser'
+$fs = @(Get-ToolkitFileSignatureInfo -Names @('cmd.exe', 'toolkit-missing.exe'))
+Assert-True ($fs[0].Exists -and -not $fs[1].Exists) ('Get-ToolkitFileSignatureInfo: cmd.exe ' + $fs[0].Signature)
+$sv = Get-ToolkitServiceState -Name 'EventLog' -ExpectedRunning $true
+Assert-True ($sv.Exists -and $sv.Assessment -eq 'Running') ('Get-ToolkitServiceState EventLog: ' + $sv.Assessment)
+Assert-True ((Get-ToolkitServiceState -Name 'Toolkit-No-Such-Service').Assessment -eq 'Missing') 'Get-ToolkitServiceState: Missing'
+$ts = Get-ToolkitScheduledTaskState -TaskPath '\Microsoft\Windows\Defrag\'
+Assert-True ([string]::IsNullOrEmpty($ts.Error)) ('Get-ToolkitScheduledTaskState: ' + @($ts.Tasks).Count + ' task(s) under \Microsoft\Windows\Defrag\')
+$tm = Get-ToolkitTimeSync
+Assert-True (-not [string]::IsNullOrEmpty([string]$tm.UtcTime)) ('Get-ToolkitTimeSync source: ' + $tm.Source)
+$tp = Get-ToolkitTpmStatus
+Assert-True ($null -ne $tp) ('Get-ToolkitTpmStatus: present=' + $tp.Present + ' ' + $tp.Error)
+$la = Get-ToolkitLocalAdministrators
+Assert-True ($null -ne $la) ('Get-ToolkitLocalAdministrators: ' + @($la.Members).Count + ' member(s) via ' + $la.Source)
+$px = Get-ToolkitProxyConfiguration
+Assert-True ($null -ne $px) 'Get-ToolkitProxyConfiguration returns a result'
+Assert-True ((Test-ToolkitTcpPort -HostName '127.0.0.1' -Port 9 -TimeoutMs 1500) -ne 'Connected') 'Test-ToolkitTcpPort: closed port is not Connected'
+$ax = Get-ToolkitAppxPackageState -Name 'Toolkit.Not.Installed'
+Assert-True (-not $ax.Installed) ('Get-ToolkitAppxPackageState: missing package is not installed ' + $ax.Error)
+$san = New-ToolkitSanitizer -Literals @('PC-CONTOSO-01')
+$t = ConvertTo-ToolkitSanitizedText -Text 'user@contoso.example on PC-CONTOSO-01 id 00000000-0000-0000-0000-00000000abcd ip 10.1.2.3 err 0x80180024 S-1-5-18' -Sanitizer $san
+Assert-True ($t -notmatch 'contoso|PC-CONTOSO|abcd|10\.1\.2\.3' -and $t -match '0x80180024' -and $t -match 'S-1-5-18') ('ConvertTo-ToolkitSanitizedText: ' + $t)
+$sd = Join-Path $env:TEMP ('toolkit-san-' + [guid]::NewGuid().ToString('N'))
+$dd = $sd + '-out'
+[void](New-Item -ItemType Directory -Path $sd)
+[System.IO.File]::WriteAllText((Join-Path $sd 'a.txt'), 'owner user@contoso.example')
+Export-ToolkitSanitizedCopy -SourceDir $sd -DestDir $dd -Sanitizer $san
+Assert-True (([System.IO.File]::ReadAllText((Join-Path $dd 'a.txt')) -notmatch 'contoso') -and (Test-Path -LiteralPath (Join-Path $dd 'README_SANITIZED.txt'))) 'Export-ToolkitSanitizedCopy writes sanitized copies and a README'
+$zip = $sd + '.zip'
+Assert-True (New-ToolkitZipFromFolder -SourceDir $dd -ZipPath $zip) 'New-ToolkitZipFromFolder'
+if (Test-ToolkitAdministrator) {
+    Set-ToolkitAdminOnlyAcl -Path $dd
+    $acl = Get-Acl -LiteralPath $dd
+    Assert-True ($acl.AreAccessRulesProtected) 'Set-ToolkitAdminOnlyAcl turns inheritance off'
+}
+try { [System.IO.Directory]::Delete($sd, $true); [System.IO.Directory]::Delete($dd, $true); [System.IO.File]::Delete($zip) } catch {}
 
 Microsoft.PowerShell.Utility\Write-Host ''
 if ($script:Failures -gt 0) {

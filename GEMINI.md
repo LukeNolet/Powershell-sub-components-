@@ -1,6 +1,6 @@
 # Instructions for AI assistants (Gemini and others)
 
-Read this file before you change anything in this repository or in any of the five
+Read this file before you change anything in this repository or in any of the six
 toolkit repositories that copy from it. It tells you what this repository is, which
 rules are fixed, and what you must never do. When this file and a chat request
 disagree, ask the owner before you break a rule here.
@@ -17,7 +17,7 @@ repository and fail if any shared file in the tool differs.
 
 ## What this repository is
 
-The master collection of shared building blocks for five Windows 10/11 maintenance
+The master collection of shared building blocks for six Windows 10/11 maintenance
 tools owned by the same person:
 
 | Tool repository | Main standalone script, kept in the repository root |
@@ -27,6 +27,7 @@ tools owned by the same person:
 | Windows11-AuditMode-Sysprep | `RUN-IMMEDIATELY-NO-INTERNET-AUDIT-MODE-START.cmd`, `Run-Sysprep.cmd` |
 | Windows-11-System-Repair-Toolkit | `windows11_repair.cmd` |
 | DiskCheck | `Invoke-SafeDiskHealthCheck.cmd` |
+| Windows11-Intune-MDM-Diagnostic | `Invoke-IntuneMdmDiagnostics.cmd` (plus the generated `Invoke-IntuneMdmDiagnostics.ps1`) |
 
 The main standalone `.cmd` of every tool stays in the repository root, so a user can
 download that one file and run it. Each tool is a standalone `.cmd` file: a shared `LAUNCHER v1` batch block (admin check,
@@ -45,6 +46,10 @@ an AI Studio project or a chat is a copy and may be stale.
    ternary `a ? b : c`, `&&` / `||` between commands, `-Parallel`, or `clean {}` blocks.
 4. Shared functions keep the `Toolkit` noun prefix (`Get-ToolkitOsInfo`). A tool's own
    functions must not use that prefix.
+   Before writing a helper in a new tool, check the catalogue in `README.md`: since 1.4.0
+   it holds diagnostic building blocks (time-limited commands, error-code names,
+   registry state, `dsregcmd`, services, tasks, Store apps, endpoint tests, Graph GET,
+   sanitizing). Generic helpers belong here, not in the tool.
 5. Components are copied verbatim into tools. Never edit a copied component inside a
    tool repository. Change it here, bump its `Version` header, add a CHANGELOG entry,
    then copy it again.

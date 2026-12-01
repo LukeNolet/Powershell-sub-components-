@@ -5,13 +5,18 @@ unchanged. Files are grouped by job:
 
 | Folder | What it is for |
 | --- | --- |
+| [`apps/`](apps/README.md) | Read-only state of Store (MSIX / Appx) apps |
+| [`cloud/`](cloud/README.md) | Read-only Microsoft Graph requests with paging and throttling |
 | [`console/`](console/README.md) | What the operator sees and types: no-scroll screen and replay, console guards, running indicator, prompts and typed confirmations |
-| [`core/`](core/README.md) | Small StrictMode-safe helpers every other component and tool relies on |
-| [`io/`](io/README.md) | Choosing a folder the tool can write its reports to |
+| [`core/`](core/README.md) | Small StrictMode-safe helpers every other component and tool relies on, plus time-limited commands, error-code names, registry reads that say why a key is empty, and the run context |
+| [`events/`](events/README.md) | Event log findings: recency labels, grouping, which channels exist |
+| [`identity/`](identity/README.md) | Microsoft Entra / domain join state from `dsregcmd /status` |
+| [`io/`](io/README.md) | Choosing a folder the tool can write its reports to, sanitizing reports, locking and zipping the evidence folder |
 | [`logging/`](logging/README.md) | Debug log and transcript |
+| [`network/`](network/README.md) | Read-only TCP, TLS and HTTP reachability tests and proxy settings |
 | [`secureboot/`](secureboot/README.md) | Read-only verdict on the Secure Boot 2023 certificate update |
-| [`security/`](security/README.md) | Read-only BitLocker state |
-| [`system/`](system/README.md) | Read-only facts about the PC: memory, Windows version, pending restart, power source, update history |
+| [`security/`](security/README.md) | Read-only BitLocker state, certificate private key access, local Administrators |
+| [`system/`](system/README.md) | Read-only facts about the PC: memory, Windows version, pending restart, power source, update history, services, scheduled tasks, TPM, time sync, component store health |
 
 ## How a tool uses a component
 
