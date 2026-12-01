@@ -1,6 +1,6 @@
 # ============================================================================
 # Component : Toolkit-ScrollbackReplay
-# Version   : 1.0.0
+# Version   : 1.1.0
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
 # Depends on: nothing (self-contained)
 # Purpose   : Run the tool inside the VT alternate screen buffer ("no-scroll",
@@ -46,6 +46,9 @@ $script:ToolkitCaptureDropped  = 0
 $script:ToolkitCaptureBuffer   = New-Object System.Collections.Generic.List[object]
 $script:ToolkitAltBufferActive = $false
 $script:ToolkitReplayFileOk    = $false
+if ($null -eq (Get-Variable -Name ToolkitActivityLineVisible -Scope Script -ErrorAction SilentlyContinue)) {
+    $script:ToolkitActivityLineVisible = $false
+}
 
 function Write-Host {
     [CmdletBinding()]
@@ -63,6 +66,11 @@ function Write-Host {
         [System.ConsoleColor]$BackgroundColor
     )
     process {
+        # A live status line from Toolkit-Activity is erased first so normal
+        # output never lands on top of it.
+        if ($script:ToolkitActivityLineVisible) {
+            try { Clear-ToolkitActivityStatus } catch {}
+        }
         if ($script:ToolkitCaptureEnabled) {
             try { Add-ToolkitCaptureRecord -BoundParameters $PSBoundParameters } catch {}
         }
