@@ -43,7 +43,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 
 | Component | Version | Functions | Depends on |
 | --- | --- | --- | --- |
-| `console/Toolkit-Activity.ps1` | 1.0.2 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
+| `console/Toolkit-Activity.ps1` | 1.0.3 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
 | `console/Toolkit-Confirm.ps1` | 1.0.1 | `Read-ToolkitTypedConfirmation` | Activity (optional) |
 | `console/Toolkit-ScrollbackReplay.ps1` | 1.1.0 | `Enter-ToolkitAltBuffer`, `Exit-ToolkitAltBuffer`, `Wait-ToolkitExitKey`, `Write-Host` proxy | none |
 | `console/Toolkit-SessionGuards.ps1` | 1.0.1 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
@@ -122,7 +122,9 @@ and follows it. Progress text the program redraws with carriage returns
 (`[=====  42.0%  ]`, `Verification 42% complete.`, `chkdsk` stage lines) only moves the
 percent; every other line is printed once. It reads UTF-16 (sfc.exe) and the OEM code
 page (dism.exe). The program is never killed: after Ctrl+C it keeps running and a
-warning says so. In non-interactive runs a "still running" line is written every
+warning says so. After Ctrl+C it waits up to 3 seconds for the program to
+exit, then deletes its temporary `tk_proc_*` files (the launcher removes any left over
+after a day). In non-interactive runs a "still running" line is written every
 60 seconds instead of the live line. For PowerShell work without a program, call
 `Write-ToolkitActivityStatus -Text 'Reading System log' -Percent 40` inside the loop.
 
