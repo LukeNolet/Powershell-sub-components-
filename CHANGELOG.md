@@ -4,6 +4,14 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.0.1] - 2026-12-01
+
+### Fixed
+- `secureboot/Toolkit-SecureBootStatus.ps1` 1.0.1: `UEFICA2023Status = Failed` is now
+  reported as `ServicingError` (needs attention) even when `UEFICA2023Error` is empty or 0.
+  Before, a Failed status with no error code fell through to `NotStarted` and was
+  shown as informational, hiding a real servicing failure.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added
