@@ -12,6 +12,8 @@ source of truth for every shared component, the `LAUNCHER v1` block and the veri
 tools. Every tool repository's AI readme links here. To prevent drift, a shared change
 is made here first, released with a CHANGELOG entry and a `Version` bump, and only then
 copied unchanged into the tools (`node tools/sync-components.mjs` embeds it).
+Each tool's pull request checks run `tools/check-shared-drift.mjs` against this
+repository and fail if any shared file in the tool differs.
 
 ## What this repository is
 
@@ -114,7 +116,7 @@ an AI Studio project or a chat is a copy and may be stale.
 ## Regenerating PDFs, images and web app content
 
 The tool repositories carry PDF guides (for example
-`doc/Windows11_AuditMode_Sysprep_Guide.pdf`) and a React/Vite viewer app (`src/`,
+`docs/Windows11_AuditMode_Sysprep_Guide.pdf`) and a React/Vite viewer app (`src/`,
 `index.html`). When you regenerate any of them:
 
 Do:

@@ -33,7 +33,9 @@ component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
   embeds it into the `.cmd` payload between `# >>> COMPONENT <path>` and
   `# <<< COMPONENT <path>` lines. Do not
   edit a copied function inside a tool: change it here, bump the component version,
-  then copy it again. The verify tooling compares embedded copies with this repository.
+  then copy it again. In each tool's pull request checks, `sync-components.mjs --check`
+  compares the embedded copies with the tool's files and `check-shared-drift.mjs` compares
+  those files with this repository's `main` branch.
 
 ## Catalogue
 

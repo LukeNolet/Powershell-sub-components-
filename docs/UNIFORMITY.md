@@ -1,57 +1,68 @@
 # Uniformity map
 
-Which local helper in each tool does the same job as a shared component, and what each
-tool should use instead. Audited on 2026-12-01 against the `main` branch of all five
-tool repositories, and updated the same day for Event Viewer PR #5 (merged), Secure Boot
-PR #6 and Audit Mode PR #8 (open when this was written). "Local" means the tool still
-carries its own copy under its own name. "Adopted" means the tool embeds the shared
-component through `tools/sync-components.mjs`.
+Which shared component each tool uses, and which tool-local helpers still do a similar
+job and why they stay. Re-audited on 2026-12-01 against the `main` branch of all five
+tool repositories, after Event Viewer 2.7.0, Secure Boot 4.1.0, Audit Mode 3.3.0,
+DiskCheck 3.1.0 and Repair Toolkit 2.1.1 merged. "Adopted" means the tool carries a
+verbatim copy and embeds it through `tools/sync-components.mjs`; each tool's pull
+request checks prove the copy is unchanged with `tools/check-shared-drift.mjs`.
 
 When a tool adopts a component it copies the file verbatim (see the rules in
 [`../README.md`](../README.md)) and deletes its local helper.
 
-## Console and session
+## Which tool uses which component
 
-| Job | Shared component | Local copies found |
+| Component | Event Viewer | Secure Boot | Audit Mode | Repair | DiskCheck |
+| --- | --- | --- | --- | --- | --- |
+| `core/Toolkit-SafeHelpers.ps1` | yes | yes | yes | yes | yes |
+| `console/Toolkit-SessionGuards.ps1` | yes | yes | yes | yes | yes |
+| `console/Toolkit-ScrollbackReplay.ps1` | yes | yes | yes | yes | yes |
+| `console/Toolkit-Activity.ps1` | yes | yes | yes | yes | yes |
+| `console/Toolkit-Confirm.ps1` | yes | yes | yes | yes | no (read-only tool, nothing to confirm) |
+| `console/Toolkit-TimedChoice.ps1` | no (see below) | no | no | no (see below) | no |
+| `system/Toolkit-MemoryCheck.ps1` | yes | yes | yes | yes | yes |
+| `logging/Toolkit-Log.ps1` | no (writes its own report files) | yes | yes | no (see below) | yes |
+| `io/Toolkit-OutputDir.ps1` | yes | no | no | no | no |
+| `system/Toolkit-OsInfo.ps1` | no (see below) | yes | no (see below) | yes | no |
+| `system/Toolkit-PendingReboot.ps1` | yes | yes | yes | yes | no |
+| `system/Toolkit-PowerSource.ps1` | no | yes | no | yes | no |
+| `system/Toolkit-UpdateHistory.ps1` | yes (the origin) | no | no | no | no |
+| `security/Toolkit-BitLockerStatus.ps1` | no | yes | no (see below) | yes | yes |
+| `secureboot/Toolkit-SecureBootStatus.ps1` | yes | no (full audit is its own) | no | no | no |
+
+## Local helpers that stay, and why
+
+| Tool | Local helper | Why it stays local |
 | --- | --- | --- |
-| No-scroll screen, scrollback replay, exit key | `console/Toolkit-ScrollbackReplay.ps1` | Event Viewer (`Toolkit-ScrollbackReplay.ps1`, embedded), Audit Mode (`Toolkit-ScrollbackReplay.ps1`), DiskCheck (`shared/`), Repair (`Enter-NoScrollBuffer`, `Exit-NoScrollBuffer`) |
-| QuickEdit, sleep and VT guards | `console/Toolkit-SessionGuards.ps1` | Event Viewer (`Enter-SessionGuards`, `Initialize-Win32Interop`), Audit Mode (`Enter-RepairSessionGuards`, `Initialize-NativeGuardsType`), Repair (`Disable-QuickEdit`, `Restore-QuickEdit`, `Enable-SleepGuard`, `Disable-SleepGuard`) |
-| Taskbar progress (OSC 9;4) | `Set-ToolkitTaskbarProgress` in SessionGuards | Event Viewer and Secure Boot (`Set-TerminalProgress`), Repair (`Set-TaskbarProgress`), Audit Mode (`Set-RepairTaskbarProgress`) |
-| Running indicator and step progress (no `Write-Progress`) | `console/Toolkit-Activity.ps1` | Repair (`Update-RepairProgress`, `Clear-RepairProgress`, uses `Write-Progress`), Audit Mode (`Update-RepairProgressBar`, `Repair-ConsoleProgress.ps1`), DiskCheck (`Update-DiskHealthProgress`), Event Viewer (`Repair-ConsoleProgress.ps1`) |
-| Timed single-key menu | `console/Toolkit-TimedChoice.ps1` | Event Viewer (`Read-TimedChoice`), Repair (`Read-TimedYesNo`, `Read-TimedIndex`, `Wait-SkippableSeconds`), Secure Boot (`Read-YesNoPrompt`) |
-| Typed-word confirmation for risky steps | `console/Toolkit-Confirm.ps1` | none before 1.1.0 (Repair, Secure Boot and Audit Mode used Y/N prompts that default to Yes). Event Viewer now asks for `CONTINUE`, not `EXPORT`, to go on despite low disk space (PR #5). Audit Mode asks for `SYSPREP` (reseal with `/oobe`) and `GENERALIZE` (`/generalize`) |
-| Exit pause | `Wait-ToolkitExitKey` in ScrollbackReplay | Secure Boot (`Wait-ExitConfirmation`) |
+| Event Viewer | `Read-TimedChoice` / `Read-EvdTimedChoiceCore` | Reads keys directly, ENTER takes the default and invalid keys are ignored; `Read-ToolkitTimedChoice` uses `choice.exe`, which has neither. |
+| Event Viewer | `Get-DetailedSystemProfile` | Collects far more than `Get-ToolkitOsInfo` (model, BIOS, RAM, GPU, disks, power plan) for the AI report. |
+| Repair | `Read-TimedYesNo`, `Read-TimedIndex`, `Wait-SkippableSeconds` | ESC cancels and every answer is written to the repair log; the three editions share them. |
+| Repair | `Initialize-SessionLog`, `Write-Log`, `Write-LogOnly` | The batch steps of the modular edition write to the same log file, so the log format is fixed by the `.cmd` side. |
+| Repair | `Confirm-RiskyStep` | A thin wrapper over `Read-ToolkitTypedConfirmation` that also logs the answer. |
+| Secure Boot | `Read-YesNoPrompt` | Used only for factual acknowledgements (recovery key backed up, no firmware flash queued). Risky steps use typed words. |
+| Secure Boot | `Get-SecureBootStateSafe` | Feeds the full certificate audit; the shared verdict is a subset. |
+| Audit Mode | `Get-OsAndAuditState` | Also reads `ImageState`, `AuditBoot` and the Sysprep generalization state. |
+| Audit Mode | `Get-FixedVolumeBitLockerState`, `Test-AllFixedVolumesDecrypted` | Sysprep needs every fixed volume decrypted, not only the system drive. |
+| DiskCheck | `Get-SystemDriveBitLockerSummary` | A short formatter over `Get-ToolkitBitLockerState`. |
 
-## Core, logging and output
+## Typed words in use
 
-| Job | Shared component | Local copies found |
-| --- | --- | --- |
-| StrictMode-safe property read | `Get-ToolkitSafeProperty` | Event Viewer and Audit Mode (`Get-SafeProperty`), Repair (`Get-Prop`) |
-| Count of `$null` / scalar / array | `Get-ToolkitItemCount` | Event Viewer (`Get-ItemCount`) |
-| Native command with exit code | `Invoke-ToolkitNativeCommand` | Event Viewer (`Invoke-NativeCommand`) |
-| Administrator check | `Test-ToolkitAdministrator` | Event Viewer (`Test-IsAdministrator`), Repair (`Test-AdminAndLaunchDir`) |
-| Interactive-session check | `Test-ToolkitInteractiveSession` | Event Viewer (`Test-IsInteractiveSession`) |
-| Registry value or default | `Get-ToolkitRegValue` | Audit Mode (`Get-RegVal`), Secure Boot (`Get-RegValueSafe`) |
-| Writable output folder | `io/Toolkit-OutputDir.ps1` | Event Viewer (`Resolve-WritableOutputDir`) |
-| Debug log and transcript | `logging/Toolkit-Log.ps1` | Audit Mode (`Write-ToolkitLog.ps1`), DiskCheck (`shared/`), Repair (`Initialize-SessionLog`, `Write-Log`, `Write-LogOnly`) |
-
-## System state (read-only)
-
-| Job | Shared component | Local copies found |
-| --- | --- | --- |
-| Free-RAM minimum warning | `system/Toolkit-MemoryCheck.ps1` | none before 1.1.0 |
-| Windows product, version, build, UBR | `system/Toolkit-OsInfo.ps1` | Adopted: Secure Boot (PR #6). Local: Repair (`Get-InstalledOsInfo`), Audit Mode (`Get-OsAndAuditState`, stays local because it also reads the Audit Mode state), Event Viewer (`Get-DetailedSystemProfile`) |
-| Pending restart | `system/Toolkit-PendingReboot.ps1` | Adopted: Event Viewer (PR #5), Secure Boot (PR #6), Audit Mode (PR #8). Local: Repair (`Test-DiskAndReboot`) |
-| AC or battery power | `system/Toolkit-PowerSource.ps1` | Adopted: Secure Boot (PR #6, replaces `Get-PowerSourceStatus`, which did not count "fully charged" as AC). Local: Repair (`Test-PowerAndDisk`) |
-| BitLocker state | `security/Toolkit-BitLockerStatus.ps1` | Adopted: Secure Boot (PR #6, replaces `Get-BitLockerStatusFromCim`, `-FromModule`, `-FromManageBde`, `New-BitLockerResult`). Local: DiskCheck (`Get-SystemDriveBitLockerSummary`), Audit Mode (`Get-FixedVolumeBitLockerState`, `Test-AllFixedVolumesDecrypted`, stays local because it checks every fixed volume), Repair (`Test-BitLockerPreBootPin`) |
-| Secure Boot 2023 certificate verdict | `secureboot/Toolkit-SecureBootStatus.ps1` | Event Viewer (embedded copy), Secure Boot (`Get-SecureBootStateSafe`, full audit stays tool-local) |
-| Installed updates and feature-update history | `system/Toolkit-UpdateHistory.ps1` (`Get-ToolkitUpdateTimeline`, lifted from Event Viewer) | Adopted: Event Viewer (PR #5, replaces `Get-UpdateChangeTimeline`, the original) |
-| Embedding components into `.cmd` payloads | `tools/sync-components.mjs` | Secure Boot and DiskCheck (the origin), Repair, Event Viewer (PR #5, `components/shared/`) |
+| Word | Where |
+| --- | --- |
+| `REPAIR` | Repair: DISM RestoreHealth with SFC, component store cleanup |
+| `RESTART` | Repair: scheduled restart |
+| `APPLY` | Secure Boot: registry staging and the servicing task |
+| `SUSPEND` | Secure Boot: BitLocker suspension before the certificate update |
+| `SYSPREP` | Audit Mode: reseal with `/oobe` |
+| `GENERALIZE` | Audit Mode: Sysprep `/generalize` |
+| `CONTINUE` | Repair: busy servicing stack, dirty volume, mismatched media, battery. Secure Boot: battery or unknown power source, unknown BitLocker state. Event Viewer: low disk space for the full export |
 
 ## Launcher and checks
 
-All five tools use the `LAUNCHER v1` block and the verify tooling from this repository.
-The 1.1.0 workflow template adds a 32-bit Windows PowerShell / 32-bit `cmd.exe` run.
+All five tools use the `LAUNCHER v1` block, the verify tooling and the same
+`.gitattributes` from this repository. The workflow template runs the static checks,
+the embedded-copy check, the drift check against this repository, and the Windows
+launcher checks under Windows PowerShell 5.1 (64-bit and 32-bit) and PowerShell 7.
 
 ## Tool-specific code that stays local
 
