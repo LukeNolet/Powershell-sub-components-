@@ -216,6 +216,24 @@ Assert-True ($cv.Rows[3].Status -in @('AccessDenied', 'Collected')) ('Collection
 $cs = Get-ToolkitCoverageSummary -Coverage $cv
 Assert-True ((-not $cs.Complete) -and $cs.Skipped -eq 2 -and (@(Format-ToolkitCoverageText -Coverage $cv).Count -ge 3)) 'CollectionStep: summary and text'
 
+# --- Toolkit-ScrollbackReplay 1.1.1: the Write-Host proxy records what it prints ---
+# 1.1.0 called IDictionary.Contains on $PSBoundParameters, which PowerShell 7 cannot call,
+# so every record failed silently and the replay at the end of a run was empty.
+$script:ToolkitCaptureBuffer.Clear()
+$script:ToolkitCaptureEnabled = $true
+$script:ToolkitReplayFileOk = $false
+Write-Host 'capture test line' -ForegroundColor Green
+Write-Host 'a', 'b' -Separator '-' -NoNewline
+$script:ToolkitCaptureEnabled = $false
+[object[]]$rec = @($script:ToolkitCaptureBuffer.ToArray())
+Microsoft.PowerShell.Utility\Write-Host ''
+Assert-True ($rec.Count -eq 2) ('Write-Host proxy captured 2 records (got ' + $rec.Count + ')')
+if ($rec.Count -eq 2) {
+    Assert-True (($rec[0].Text -eq 'capture test line') -and ($rec[0].Fg -eq 'Green')) 'captured record keeps text and colour'
+    Assert-True (($rec[1].Text -eq 'a-b') -and $rec[1].NoNewline) 'captured record keeps -Separator and -NoNewline'
+}
+$script:ToolkitCaptureBuffer.Clear()
+
 Microsoft.PowerShell.Utility\Write-Host ''
 if ($script:Failures -gt 0) {
     Microsoft.PowerShell.Utility\Write-Host ('Test-ToolkitComponents: ' + $script:Failures + ' failure(s)') -ForegroundColor Red

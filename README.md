@@ -53,7 +53,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `cloud/Toolkit-GraphRequest.ps1` | 1.0.0 | `Invoke-ToolkitGraphGet`, `Get-ToolkitGraphErrorInfo` | SafeHelpers; `Microsoft.Graph.Authentication` at run time |
 | `console/Toolkit-Activity.ps1` | 1.0.3 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
 | `console/Toolkit-Confirm.ps1` | 1.0.1 | `Read-ToolkitTypedConfirmation` | Activity (optional) |
-| `console/Toolkit-ScrollbackReplay.ps1` | 1.1.0 | `Enter-ToolkitAltBuffer`, `Exit-ToolkitAltBuffer`, `Wait-ToolkitExitKey`, `Write-Host` proxy | none |
+| `console/Toolkit-ScrollbackReplay.ps1` | 1.1.1 | `Enter-ToolkitAltBuffer`, `Exit-ToolkitAltBuffer`, `Wait-ToolkitExitKey`, `Write-Host` proxy | none |
 | `console/Toolkit-SessionGuards.ps1` | 1.0.1 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
 | `console/Toolkit-TimedChoice.ps1` | 1.1.0 | `Read-ToolkitTimedChoice` | SafeHelpers, Activity (optional) |
 | `core/Toolkit-SafeHelpers.ps1` | 1.1.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
