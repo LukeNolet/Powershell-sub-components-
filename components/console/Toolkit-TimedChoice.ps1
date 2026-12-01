@@ -1,8 +1,9 @@
 # ============================================================================
 # Component : Toolkit-TimedChoice
-# Version   : 1.0.0
+# Version   : 1.1.0
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
-# Depends on: Test-ToolkitInteractiveSession (core/Toolkit-SafeHelpers.ps1)
+# Depends on: Test-ToolkitInteractiveSession (core/Toolkit-SafeHelpers.ps1);
+#             optional console/Toolkit-Activity.ps1 (WAITING FOR INPUT state)
 # Purpose   : Single-key menu prompt with a timeout and a default, using the
 #             inbox %SystemRoot%\System32\choice.exe.
 # Fix       : Earlier copies ran `& choice.exe ... | Out-Host`. Piping makes
@@ -41,11 +42,15 @@ function Read-ToolkitTimedChoice {
     $safePrompt = $Prompt.Replace([string][char]34, "'")
     $argLine = '/C ' + $Choices + ' /T ' + $TimeoutSeconds + ' /D ' + $DefaultChoice + ' /N /M ' + [char]34 + $safePrompt + [char]34
     $code = -1
+    $waitCmd = Get-Command -Name Set-ToolkitActivityWaiting -CommandType Function -ErrorAction SilentlyContinue
+    if ($null -ne $waitCmd) { try { Set-ToolkitActivityWaiting -Waiting $true } catch {} }
     try {
         $proc = Start-Process -FilePath $choiceExe -ArgumentList $argLine -NoNewWindow -Wait -PassThru -ErrorAction Stop
         $code = [int]$proc.ExitCode
     } catch {
         $code = -1
+    } finally {
+        if ($null -ne $waitCmd) { try { Set-ToolkitActivityWaiting -Waiting $false } catch {} }
     }
     $picked = $DefaultChoice
     if ($code -ge 1 -and $code -le $Choices.Length) {

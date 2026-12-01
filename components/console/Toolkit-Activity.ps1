@@ -1,6 +1,6 @@
 # ============================================================================
 # Component : Toolkit-Activity
-# Version   : 1.0.0
+# Version   : 1.0.1
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
 # Depends on: optional console/Toolkit-SessionGuards.ps1 (Set-ToolkitTaskbarProgress,
 #             used for the Windows Terminal tab/taskbar indicator when loaded)
@@ -273,7 +273,10 @@ function Write-ToolkitActivityStatus {
     if ($st.Waiting) { $line += '  (waiting for input)' }
 
     $width = 79
-    try { $width = [Math]::Max(20, [Console]::WindowWidth - 1) } catch {}
+    try {
+        $ww = [int][Console]::WindowWidth
+        if ($ww -gt 20) { $width = $ww - 1 }
+    } catch {}
     if ($line.Length -gt $width) { $line = $line.Substring(0, $width) }
     $pad = [Math]::Max($line.Length, $script:ToolkitActivityLineWidth)
     try {

@@ -37,11 +37,11 @@ component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
 
 | Component | Version | Functions | Depends on |
 | --- | --- | --- | --- |
-| `console/Toolkit-Activity.ps1` | 1.0.0 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
-| `console/Toolkit-Confirm.ps1` | 1.0.0 | `Read-ToolkitTypedConfirmation` | none |
+| `console/Toolkit-Activity.ps1` | 1.0.1 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
+| `console/Toolkit-Confirm.ps1` | 1.0.1 | `Read-ToolkitTypedConfirmation` | Activity (optional) |
 | `console/Toolkit-ScrollbackReplay.ps1` | 1.1.0 | `Enter-ToolkitAltBuffer`, `Exit-ToolkitAltBuffer`, `Wait-ToolkitExitKey`, `Write-Host` proxy | none |
 | `console/Toolkit-SessionGuards.ps1` | 1.0.0 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
-| `console/Toolkit-TimedChoice.ps1` | 1.0.0 | `Read-ToolkitTimedChoice` | SafeHelpers |
+| `console/Toolkit-TimedChoice.ps1` | 1.1.0 | `Read-ToolkitTimedChoice` | SafeHelpers, Activity (optional) |
 | `core/Toolkit-SafeHelpers.ps1` | 1.0.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue` | none |
 | `io/Toolkit-OutputDir.ps1` | 1.0.0 | `Resolve-ToolkitWritableDir` | none |
 | `logging/Toolkit-Log.ps1` | 1.0.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |

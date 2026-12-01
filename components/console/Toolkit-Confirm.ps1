@@ -1,8 +1,9 @@
 # ============================================================================
 # Component : Toolkit-Confirm
-# Version   : 1.0.0
+# Version   : 1.0.1
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
-# Depends on: nothing (self-contained)
+# Depends on: optional console/Toolkit-Activity.ps1 (title and taskbar show
+#             WAITING FOR INPUT while the prompt is open)
 # Purpose   : Typed-word confirmation for actions that could cause problems on
 #             the system (repairs, reboots, policy or firmware changes, Sysprep,
 #             BitLocker suspension). The operator must type a caller-chosen word
@@ -94,6 +95,22 @@ function Read-ToolkitTypedConfirmation {
     }
     Write-Host $rule -ForegroundColor Yellow
 
+    $waitCmd = Get-Command -Name Set-ToolkitActivityWaiting -CommandType Function -ErrorAction SilentlyContinue
+    if ($null -ne $waitCmd) { try { Set-ToolkitActivityWaiting -Waiting $true } catch {} }
+    try {
+        return (Read-ToolkitConfirmAttempts -WordUpper $wordUpper -Prompt $Prompt -TimeoutSeconds $TimeoutSeconds -MaxAttempts $MaxAttempts)
+    } finally {
+        if ($null -ne $waitCmd) { try { Set-ToolkitActivityWaiting -Waiting $false } catch {} }
+    }
+}
+
+function Read-ToolkitConfirmAttempts {
+    param(
+        [string]$WordUpper,
+        [string]$Prompt,
+        [int]$TimeoutSeconds,
+        [int]$MaxAttempts
+    )
     $attempt = 0
     while ($attempt -lt $MaxAttempts) {
         $attempt++

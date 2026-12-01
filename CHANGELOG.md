@@ -4,6 +4,18 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.2.1] - 2026-12-01
+
+### Changed
+- `console/Toolkit-Confirm.ps1` 1.0.1 and `console/Toolkit-TimedChoice.ps1` 1.1.0: while
+  a prompt is open, the Toolkit-Activity title and taskbar show "waiting for input"
+  (when Toolkit-Activity is loaded), and the running state comes back afterwards.
+
+### Fixed
+- `console/Toolkit-Activity.ps1` 1.0.1: when the host reports a window width of 20 or
+  less (0 on some hosts), the live status line now uses 79 columns instead of being cut
+  to 20.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added
@@ -22,11 +34,16 @@ Each component also carries its own `Version` line in its header. The format fol
 - Component tests for the four new read-only checks on Windows.
 
 ### Fixed
+- `system/Toolkit-OsInfo.ps1`: Windows Server builds 22000 and later are reported with
+  `Family = Windows Server`, not Windows 11 (found by the Windows CI run on Server 2025).
 - Power source: a laptop on AC with a full battery (`Win32_Battery.BatteryStatus` 3) or
   partially charged (11) was reported as "Unknown" by the Secure Boot copy.
 
 ### Changed
-- README: plain introduction listing what the collection covers and which tools use it.
+- README: plain introduction listing what the collection covers and which tools use it,
+  and a Sources section with the Microsoft Learn pages the components rely on.
+- `.gitattributes`: the repository language shows as PowerShell (`.cmd`/`.bat` counted
+  as PowerShell; Node scripts and web files not counted).
 
 ## [1.1.0] - 2026-12-01
 
