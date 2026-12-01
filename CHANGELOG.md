@@ -4,6 +4,33 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.3.4] - 2026-12-01
+
+### Added
+- `tools/check-shared-drift.mjs`: compares every shared file a tool carries
+  (`Toolkit-*.ps1` in any folder, the launcher block, the vendored check scripts, the
+  workflow and `.gitattributes`) byte for byte with this repository, and fails the pull
+  request on any difference. Until now the checks only proved that the copies embedded
+  in each `.cmd` matched the tool's own `components/` folder, so a tool copy that had
+  drifted from this repository passed. The recheck found that three tools
+  (DiskCheck, Audit Mode, Secure Boot) carried a `sync-components.mjs` without its
+  "Source of truth" header lines.
+- Workflow template: checks this repository out to `.shared-upstream` and runs the
+  drift check after the embedded-copy check.
+
+### Changed
+- `.gitattributes`: one file for all six repositories (this one had no `*.pdf binary`
+  line, the tools had no comment on the language bar). The drift check now keeps it
+  identical everywhere.
+- `docs/UNIFORMITY.md`: rewritten for the current `main` of all five tools. The old map
+  still listed helpers that the overnight changes had already removed (for example the
+  Repair Toolkit's `Write-Progress` progress bar). It now has a component-by-tool table,
+  the local helpers that stay with the reason for each, and where each typed word is used.
+- `README.md`, `GEMINI.md`, `tools/README.md`: describe the drift check.
+
+### Fixed
+- `GEMINI.md`: the example PDF path said `doc/`; the Audit Mode guide is in `docs/`.
+
 ## [1.3.3] - 2026-12-01
 
 ### Changed
