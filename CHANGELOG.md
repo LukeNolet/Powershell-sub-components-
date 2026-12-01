@@ -4,6 +4,30 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.2.0] - 2026-12-01
+
+### Added
+- `system/Toolkit-OsInfo.ps1` 1.0.0: `Get-ToolkitOsInfo`, one Windows name/build answer
+  with the Windows 11 `ProductName` correction. Replaces five tool-local versions.
+- `system/Toolkit-PendingReboot.ps1` 1.0.0: `Get-ToolkitPendingReboot`. CBS, Windows
+  Update, `pending.xml`, computer rename and (optional) firmware restart; pending file
+  renames are reported but do not count as a pending restart.
+- `system/Toolkit-PowerSource.ps1` 1.0.0: `Get-ToolkitPowerSource`, reading
+  `root\wmi BatteryStatus.PowerOnline` first.
+- `security/Toolkit-BitLockerStatus.ps1` 1.0.0: `Get-ToolkitBitLockerState`, read-only,
+  including suspend count, key protector types and pre-boot PIN.
+- `GEMINI.md`: instructions for AI assistants (fixed rules, approved acronyms, and what
+  to do and not do when regenerating PDFs, images and the viewer app).
+- `docs/UNIFORMITY.md`: map of every tool-local helper to its shared component.
+- Component tests for the four new read-only checks on Windows.
+
+### Fixed
+- Power source: a laptop on AC with a full battery (`Win32_Battery.BatteryStatus` 3) or
+  partially charged (11) was reported as "Unknown" by the Secure Boot copy.
+
+### Changed
+- README: plain introduction listing what the collection covers and which tools use it.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

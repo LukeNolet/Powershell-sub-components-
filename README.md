@@ -1,8 +1,22 @@
-# PowerShell sub-components
+# PowerShell sub-components for Windows 10 and 11 tools
 
-Master collection of reusable, tested-by-use PowerShell building blocks for the Windows
-toolkits (Event Viewer Diagnostic, Secure Boot 2023 Audit & Enroll, Audit Mode & Sysprep,
-System Repair Toolkit, DiskCheck). Build new scripts from these instead of rewriting them.
+Shared PowerShell and batch building blocks used by five Windows maintenance scripts:
+[Event Viewer Diagnostic](https://github.com/LukeNolet/Windows11-EventViewer-Diagnostic),
+[Secure Boot 2023 Audit and Enroll](https://github.com/LukeNolet/Windows11-SecureBoot2023-Audit-Enroll),
+[Audit Mode and Sysprep](https://github.com/LukeNolet/Windows11-AuditMode-Sysprep),
+[System Repair Toolkit](https://github.com/LukeNolet/Windows-11-System-Repair-Toolkit) and
+[DiskCheck](https://github.com/LukeNolet/DiskCheck).
+
+It holds one tested copy of the pieces every tool needs: an elevating `.cmd` launcher
+that hands over to PowerShell 7 or Windows PowerShell 5.1, console guards, a scrollback
+replay, a running indicator that replaces `Write-Progress`, typed confirmations for
+risky steps, a free-memory check, logging, and read-only checks for the Windows build,
+pending restarts, power source, BitLocker and Secure Boot certificates. Everything runs
+on Windows PowerShell 5.1 (32-bit and 64-bit) and PowerShell 7, and is checked on every
+pull request on GitHub's Windows runners.
+
+AI assistants: read [`GEMINI.md`](GEMINI.md) first. Which tool helper maps to which
+component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
 
 ## Rules for every component
 
@@ -32,11 +46,34 @@ System Repair Toolkit, DiskCheck). Build new scripts from these instead of rewri
 | `io/Toolkit-OutputDir.ps1` | 1.0.0 | `Resolve-ToolkitWritableDir` | none |
 | `logging/Toolkit-Log.ps1` | 1.0.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
 | `secureboot/Toolkit-SecureBootStatus.ps1` | 1.0.1 | `Get-ToolkitSecureBootState` | none |
+| `security/Toolkit-BitLockerStatus.ps1` | 1.0.0 | `Get-ToolkitBitLockerState` | none |
 | `system/Toolkit-MemoryCheck.ps1` | 1.0.0 | `Get-ToolkitMemoryStatus`, `Test-ToolkitFreeMemory` | none |
+| `system/Toolkit-OsInfo.ps1` | 1.0.0 | `Get-ToolkitOsInfo` | none |
+| `system/Toolkit-PendingReboot.ps1` | 1.0.0 | `Get-ToolkitPendingReboot` | none |
+| `system/Toolkit-PowerSource.ps1` | 1.0.0 | `Get-ToolkitPowerSource` | none |
 
 The `.cmd` launcher template (admin check, UAC, Windows Terminal handoff, payload
 loader, crash-safe scroll restore) and the verify tooling live in `launcher/` and
 `tools/`.
+
+## Read-only system checks
+
+```powershell
+$os  = Get-ToolkitOsInfo            # ProductName (Windows 11 corrected), DisplayVersion, Build, Ubr,
+                                    # FullBuild, Architecture, InstallDate, LastBoot, Summary
+$rb  = Get-ToolkitPendingReboot -IncludeFirmware
+                                    # RebootPending, Reasons[], FirmwarePending,
+                                    # PendingFileRenameCount (informational), ActiveServicing[]
+$pwr = Get-ToolkitPowerSource       # State OnAc | OnBattery | NoBattery | Unknown, ChargePercent
+$bl  = Get-ToolkitBitLockerState -MountPoint C:
+                                    # Protection On | Off | Suspended | Unknown, ConversionStatus,
+                                    # SuspendCount, KeyProtectors[], HasRecoveryPassword, HasPreBootPin
+```
+
+None of these change anything. `PendingFileRenameOperations` alone does not count as a
+pending restart, because many installers leave entries there permanently.
+`Get-ToolkitBitLockerState` needs Administrator for full detail and never parses
+`manage-bde` text, which is translated on non-English Windows.
 
 ## Running indicator and progress (no Write-Progress)
 
