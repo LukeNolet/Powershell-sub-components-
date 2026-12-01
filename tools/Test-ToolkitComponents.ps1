@@ -1,5 +1,5 @@
 # Component : tools/Test-ToolkitComponents.ps1
-# Version   : 1.2.0
+# Version   : 1.3.0
 # Requires  : Windows PowerShell 5.1 (32-bit or 64-bit) or PowerShell 7.x, Windows
 # Purpose   : Windows-side behaviour tests for the shared components in this
 #             repository. Read-only: nothing is changed on the runner except
@@ -199,6 +199,22 @@ if (Test-ToolkitAdministrator) {
     Assert-True ($acl.AreAccessRulesProtected) 'Set-ToolkitAdminOnlyAcl turns inheritance off'
 }
 try { [System.IO.Directory]::Delete($sd, $true); [System.IO.Directory]::Delete($dd, $true); [System.IO.File]::Delete($zip) } catch {}
+
+# --- Toolkit-CollectionStep (1.5.0) ------------------------------------------
+$cv = New-ToolkitCoverage
+$u = [PSCustomObject]@{ IsAdmin = $false; IsSystem = $false; ContextKind = 'StandardUser' }
+$sy = [PSCustomObject]@{ IsAdmin = $true; IsSystem = $true; ContextKind = 'SYSTEM' }
+$x = Invoke-ToolkitCollectionStep -Coverage $cv -Name 'admin only' -Requires Admin -Context $u -ScriptBlock { 1 }
+Assert-True ($null -eq $x -and $cv.Rows[0].Status -eq 'Skipped') 'CollectionStep: Admin step skipped for a standard user'
+$x = Invoke-ToolkitCollectionStep -Coverage $cv -Name 'partial' -Requires AdminForFull -Context $u -ScriptBlock { 2 }
+Assert-True ($x -eq 2 -and $cv.Rows[1].Status -eq 'Partial') 'CollectionStep: AdminForFull runs and is Partial'
+$x = Invoke-ToolkitCollectionStep -Coverage $cv -Name 'user' -Requires User -Context $sy -ScriptBlock { 3 }
+Assert-True ($null -eq $x -and $cv.Rows[2].Status -eq 'Skipped') 'CollectionStep: User step skipped as SYSTEM'
+$x = Invoke-ToolkitCollectionStep -Coverage $cv -Name 'denied' -Context $u -ScriptBlock { [void](Get-ChildItem -LiteralPath 'HKLM:\SECURITY' -ErrorAction Stop) }
+Assert-True ($cv.Rows[3].Status -in @('AccessDenied', 'Collected')) ('CollectionStep: HKLM\SECURITY as this session -> ' + $cv.Rows[3].Status)
+[void](Add-ToolkitCoverageNote -Coverage $cv -Name 'partial' -Reason 'note')
+$cs = Get-ToolkitCoverageSummary -Coverage $cv
+Assert-True ((-not $cs.Complete) -and $cs.Skipped -eq 2 -and (@(Format-ToolkitCoverageText -Coverage $cv).Count -ge 3)) 'CollectionStep: summary and text'
 
 Microsoft.PowerShell.Utility\Write-Host ''
 if ($script:Failures -gt 0) {

@@ -58,6 +58,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `console/Toolkit-TimedChoice.ps1` | 1.1.0 | `Read-ToolkitTimedChoice` | SafeHelpers, Activity (optional) |
 | `core/Toolkit-SafeHelpers.ps1` | 1.1.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
 | `core/Toolkit-BoundedCommand.ps1` | 1.0.0 | `Invoke-ToolkitBoundedCommand` | none |
+| `core/Toolkit-CollectionStep.ps1` | 1.0.0 | `Invoke-ToolkitCollectionStep`, `New-ToolkitCoverage`, `Get-ToolkitRightsCheck`, `Add-ToolkitCoverageNote`, `Get-ToolkitCoverageSummary`, `Format-ToolkitCoverageText` | none (takes an ExecutionContext object) |
 | `core/Toolkit-ExecutionContext.ps1` | 1.0.0 | `Get-ToolkitExecutionContext` | SafeHelpers, BoundedCommand |
 | `core/Toolkit-HResult.ps1` | 1.0.0 | `ConvertTo-ToolkitHResult`, `Get-ToolkitHResultsFromText`, `Get-ToolkitHResultInfo`, `Format-ToolkitHResultList` | none |
 | `core/Toolkit-RegistryTree.ps1` | 1.0.0 | `Get-ToolkitRegistryKeyState`, `Get-ToolkitRegistryTree`, `Open-ToolkitRegistryKeyChecked`, `Get-ToolkitDictValue`, `Test-ToolkitGuid`, `ConvertTo-ToolkitGuidKey` | SafeHelpers |
@@ -137,6 +138,12 @@ $tls = Test-ToolkitTlsHandshake -HostName 'enrollment.manage.microsoft.com'
 $sig = Get-ToolkitEventSignatures -Rows $rows             # Status ONGOING | RECENT | QUIET | HISTORICAL | NEW
 $san = New-ToolkitSanitizer -Literals @($env:COMPUTERNAME)
 Export-ToolkitSanitizedCopy -SourceDir $runDir -DestDir ($runDir + '_Sanitized') -Sanitizer $san
+
+# Run a step only where the session has the rights; record what was not collected (1.5.0)
+$cov = New-ToolkitCoverage
+$ime = Invoke-ToolkitCollectionStep -Coverage $cov -Name 'IME registry' -Requires AdminForFull -Context $ctx -ScriptBlock { Get-ToolkitRegistryTree -Path 'HKLM:\SOFTWARE\Microsoft\IntuneManagementExtension' }
+$wmi = Invoke-ToolkitCollectionStep -Coverage $cov -Name 'MDM WMI bridge' -Requires System -Context $ctx -ScriptBlock { Get-CimInstance -Namespace 'root\cimv2\mdm\dmmap' -ClassName MDM_DevDetail_Ext01 }
+Format-ToolkitCoverageText -Coverage $cov   # Collected / Partial / Skipped / AccessDenied / Failed, and how to get the rest
 ```
 
 Each folder README explains its functions: [`core/`](components/core/README.md),

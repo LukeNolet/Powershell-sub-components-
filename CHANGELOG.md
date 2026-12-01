@@ -4,6 +4,19 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.5.0] - 2026-12-01
+
+### Added
+- `core/Toolkit-CollectionStep.ps1` 1.0.0: rights-aware diagnostic steps. Each step
+  declares what it needs (`None`, `Admin`, `System`, `User`, `AdminForFull`,
+  `SystemForFull`, `UserForFull`). Without those rights it is skipped or marked Partial
+  instead of failing, an "access denied" error is recorded as AccessDenied, any other
+  error as Failed, and the tool always continues. The coverage log lists every step
+  with its status, the reason and how to get the rest (run elevated, as SYSTEM, or as
+  the signed-in user), so reports say what was not collected instead of implying it
+  does not exist. First used by the Intune MDM Diagnostic 1.1.0.
+- `tools/Test-ToolkitComponents.ps1` 1.3.0 tests it on the Windows runners.
+
 ## [1.4.0] - 2026-12-01
 
 Eighteen new read-only diagnostic components, first written for the new Intune MDM

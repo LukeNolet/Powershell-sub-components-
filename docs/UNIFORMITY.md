@@ -34,6 +34,7 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | `core/Toolkit-HResult.ps1` | no | no | no | no | no | yes (the origin) |
 | `core/Toolkit-RegistryTree.ps1` | no | no | no | no | no | yes (the origin) |
 | `core/Toolkit-ExecutionContext.ps1` | no | no | no | no | no | yes (the origin) |
+| `core/Toolkit-CollectionStep.ps1` | no | no | no | no | no | yes (the origin, 1.5.0) |
 | `events/Toolkit-EventRecency.ps1` | no | no | no | no | no | yes (the origin) |
 | `identity/Toolkit-Dsregcmd.ps1` | no | no | no | no | no | yes (the origin) |
 | `security/Toolkit-CertificateKey.ps1` | no | no | no | no | no | yes (the origin) |
@@ -68,6 +69,10 @@ recency labels and sanitizer (`events/Toolkit-EventRecency.ps1`, `io/Toolkit-San
 came from the same rules), and Repair Toolkit's DISM / SFC result parsing
 (`system/Toolkit-ComponentHealth.ps1`). Each adoption is its own pull request in that
 tool, with its own tests.
+
+`core/Toolkit-CollectionStep.ps1` (1.5.0) is the pattern any diagnostic tool should
+follow for checks that need Administrator, SYSTEM or the signed-in user: declare the
+rights, skip or degrade without them, and print the coverage table in the report.
 
 ## Local helpers that stay, and why
 
