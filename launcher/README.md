@@ -26,6 +26,10 @@ plus the Event Viewer fixes, so every tool gets all of them:
 - PATH and working directory locked to System32 against binary hijacking.
 - In-memory payload loader (no temp files) with standard exit codes.
 - Crash-safe scroll restore (see below).
+- Stale temp files: each run deletes the launcher's own `tk_paused_*.tmp`, `tk_replay_*.txt`
+  and `tk_proc_*.out` / `.err` files in `%TEMP%` that are more than a day old (left behind when
+  cmd's "Terminate batch job" prompt after Ctrl+C was answered with `Y`).
+- Through UAC the first window waits for the elevated one and returns its exit code (see Exit codes).
 
 ## Layout of a tool `.cmd`
 
@@ -90,10 +94,16 @@ Other variables the launcher sets for the payload: `SCRIPT_PATH`, `SCRIPT_DIR`,
 
 | Code | Meaning |
 | --- | --- |
-| 0 | OK, or warnings only. Also returned by the non-elevated window after it hands off to the elevated one. |
+| 0 | OK, or warnings only. |
 | 1 | Script error, not admin, UAC declined or cancelled, payload marker missing, PowerShell not found |
 | 2 | Blocked by a safety gate, or a critical finding |
 | 3+ | Tool-specific, documented in that tool's README |
+
+Through UAC: when the script was not started as Administrator and you accept the UAC
+prompt, the first window waits for the elevated window and ends with its exit code
+(Ctrl+C or closing the elevated window gives 1, a cancelled or failed UAC prompt gives 1).
+If the elevated window hands the run to Windows Terminal, the code from that tab cannot
+be read and 0 is returned; add `/NoWT` when a caller needs the real exit code.
 
 The payload sets `$global:TOOLKIT_EXIT_CODE`, or calls `exit N` itself. An unhandled
 exception in the payload exits with 1.

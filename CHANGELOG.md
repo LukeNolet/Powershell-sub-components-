@@ -4,6 +4,28 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.3.6] - 2026-12-01
+
+Final re-audit. Every tool must copy `console/Toolkit-Activity.ps1` and run
+`node tools/sync-components.mjs` and `node tools/sync-launcher.mjs`.
+
+### Fixed
+- Launcher: when the script was started without Administrator rights and the UAC
+  prompt was accepted, the first window ended at once with exit code 0, whatever the
+  elevated run returned. It now waits for the elevated window and ends with its exit
+  code (Ctrl+C or closing that window gives 1; a cancelled or failed UAC prompt still
+  gives 1). When the elevated window hands the run to Windows Terminal the code cannot
+  be read and 0 is returned, so callers that need it add `/NoWT` (documented in
+  `launcher/README.md`).
+- Launcher: answering `Y` to cmd's "Terminate batch job (Y/N)?" after Ctrl+C skipped the
+  launcher's clean-up, leaving `tk_paused_*.tmp` and `tk_replay_*.txt` in `%TEMP%`. Each
+  run now deletes the launcher's own `tk_paused_*`, `tk_replay_*` and `tk_proc_*` files
+  that are more than a day old (never a current run's files).
+- `console/Toolkit-Activity.ps1` 1.0.3: after Ctrl+C, `Invoke-ToolkitProcessWithActivity`
+  tried to delete its `tk_proc_*.out` / `.err` files while the program (dism, sfc,
+  chkdsk) still had them open, so they stayed in `%TEMP%`. It now waits up to 3 seconds
+  for the program to exit first.
+
 ## [1.3.5] - 2026-12-01
 
 Ultra-deep recheck: every component and the launcher read line by line against
