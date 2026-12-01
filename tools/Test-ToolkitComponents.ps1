@@ -200,6 +200,37 @@ if (Test-ToolkitAdministrator) {
 }
 try { [System.IO.Directory]::Delete($sd, $true); [System.IO.Directory]::Delete($dd, $true); [System.IO.File]::Delete($zip) } catch {}
 
+# --- Toolkit-RunAsUser 1.0.0 (1.6.0): run a command as the signed-in user ----
+$w = ConvertTo-ToolkitCmdWrappedCommandLine -ProgramPath 'C:\Windows\System32\dsregcmd.exe' -Arguments @('/status') -OutFile 'C:\T\o.txt' -ErrFile 'C:\T\e.txt'
+Assert-True ($w.Ok -and $w.CmdArguments -eq '/d /s /c ""C:\Windows\System32\dsregcmd.exe" /status 1>>"C:\T\o.txt" 2>>"C:\T\e.txt""') ('cmd.exe wrapper: ' + $w.CmdArguments)
+$w = ConvertTo-ToolkitCmdWrappedCommandLine -ProgramPath 'C:\x.exe' -Arguments @('a b', 'x&y', 'C:\Dir A\', '') -OutFile 'o' -ErrFile 'e'
+Assert-True ($w.CmdArguments -eq '/d /s /c ""C:\x.exe" "a b" "x&y" "C:\Dir A\\" "" 1>>"o" 2>>"e""') 'cmd.exe wrapper quotes spaces, & and a trailing backslash'
+Assert-True (-not (ConvertTo-ToolkitCmdWrappedCommandLine -ProgramPath 'C:\x.exe' -Arguments @('100%') -OutFile 'o' -ErrFile 'e').Ok) 'cmd.exe wrapper refuses a percent sign'
+Assert-True ((ConvertFrom-ToolkitCapturedBytes -Bytes ([System.Text.Encoding]::Unicode.GetBytes('wide text'))) -eq 'wide text') 'captured output: UTF-16 without BOM'
+Assert-True ((ConvertFrom-ToolkitCapturedBytes -Bytes ([System.Text.Encoding]::UTF8.GetBytes('plain text'))) -eq 'plain text') 'captured output: UTF-8 / ASCII'
+Assert-True (Initialize-ToolkitRunAsUserNative) ('RunAsUser native helper compiles ' + $script:ToolkitRunAsUserNativeError)
+$su = Get-ToolkitSignedInUser
+Assert-True ($su.Found -is [bool]) ('Get-ToolkitSignedInUser: found=' + $su.Found + ' account=' + $su.Account + ' session=' + $su.SessionId + ' state=' + $su.State + ' sessions=' + (@($su.Sessions | ForEach-Object { [string]$_.SessionId + ':' + $_.State + ':' + $_.UserName }) -join ',') + ' ' + $su.Reason)
+$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$wf = New-ToolkitRunAsUserWorkFolder -UserSid $me -ScriptText 'Write-Output 1'
+Assert-True ($wf.Ok -and [System.IO.File]::Exists($wf.OutFile) -and [System.IO.File]::Exists($wf.ScriptFile)) ('work folder prepared ' + $wf.Error)
+Assert-True ((Remove-ToolkitRunAsUserWorkFolder -Work $wf) -and -not [System.IO.Directory]::Exists($wf.Path)) 'work folder removed'
+$valid = @('Completed', 'TimedOut', 'NoSignedInUser', 'Unavailable', 'Failed', 'Refused')
+$ru = Invoke-ToolkitAsSignedInUser -FilePath 'whoami.exe' -TimeoutSeconds 30
+Assert-True ($ru.Status -in $valid) ('Invoke-ToolkitAsSignedInUser whoami: ' + $ru.Status + ' via ' + $ru.Method + ' as ' + $ru.User + ' elevated=' + $ru.TokenElevated + ' exit=' + $ru.ExitCode + ' out=' + (@($ru.Output) -join ' ') + ' tried=' + (@($ru.MethodsTried) -join ' | ') + ' ' + $ru.Reason)
+Assert-True ($ru.CleanupComplete) 'Invoke-ToolkitAsSignedInUser cleaned up'
+if ($ru.Status -eq 'Completed') {
+    Assert-True ($ru.ExitCode -eq 0 -and @($ru.Output).Count -ge 1) 'whoami as the signed-in user returned output and exit 0'
+    $rs = Invoke-ToolkitAsSignedInUser -ScriptText 'Write-Output ("ps:" + $PSVersionTable.PSVersion.Major); exit 5' -TimeoutSeconds 60
+    Assert-True ($rs.Status -eq 'Completed' -and $rs.ExitCode -eq 5 -and (@($rs.Output) -contains 'ps:5')) ('script as the signed-in user: ' + $rs.Status + ' exit=' + $rs.ExitCode + ' out=' + (@($rs.Output) -join ' ') + ' ' + $rs.Reason)
+    $rt = Invoke-ToolkitAsSignedInUser -FilePath 'ping.exe' -Arguments @('-n', '30', '127.0.0.1') -TimeoutSeconds 3
+    Assert-True ($rt.Status -eq 'TimedOut' -and $rt.DurationSeconds -lt 20) ('time limit stops the command (' + $rt.Status + ', ' + $rt.DurationSeconds + ' s)')
+}
+$left = @(Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath()) -Filter 'TkRunAsUser-*' -ErrorAction SilentlyContinue)
+Assert-True ($left.Count -eq 0) ('no RunAsUser temp folders left (' + $left.Count + ')')
+$rc = Invoke-ToolkitCommandInContext -FilePath 'cmd.exe' -Arguments @('/d', '/c', 'echo ctx& exit 3') -RunAs Current
+Assert-True ($rc.Status -eq 'Completed' -and $rc.ExitCode -eq 3 -and (@($rc.Output) -contains 'ctx')) 'Invoke-ToolkitCommandInContext -RunAs Current'
+
 # --- Toolkit-ScrollbackReplay 1.1.1: the Write-Host proxy records what it prints ---
 # 1.1.0 called IDictionary.Contains on $PSBoundParameters, which PowerShell 7 cannot call,
 # so every record failed silently and the replay at the end of a run was empty.
