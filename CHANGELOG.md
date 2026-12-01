@@ -4,6 +4,26 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.4.1] - 2026-12-01
+
+### Fixed
+- `console/Toolkit-ScrollbackReplay.ps1` 1.1.1: under PowerShell 7 the `Write-Host`
+  proxy recorded nothing, so when a tool finished (or failed, or was stopped) and left
+  the no-scroll screen, the replay that should reprint the whole session was empty and
+  the run's output disappeared from the window. `Add-ToolkitCaptureRecord` called
+  `.Contains()` on `$PSBoundParameters`; that is an explicit `IDictionary` member that
+  PowerShell 7 cannot call ("Cannot find an overload for Contains"), and the error was
+  swallowed. It now checks the key list instead, which works in Windows PowerShell 5.1
+  and PowerShell 7. The crash-safe replay file (`TOOLKIT_REPLAY_FILE`) was empty for the
+  same reason and is written again. Found by a new double-click launch test in the
+  Event Viewer repository, which runs the tool through the Windows Terminal handoff
+  instead of `/NonInteractive /NoWT`.
+- `tools/Test-ToolkitComponents.ps1`: new check that the proxy records text, colour,
+  `-Separator` and `-NoNewline`.
+
+Every tool repository re-syncs this file (Event Viewer, Secure Boot, Audit Mode, Repair
+Toolkit, DiskCheck, Intune MDM).
+
 ## [1.4.0] - 2026-12-01
 
 Eighteen new read-only diagnostic components, first written for the new Intune MDM
