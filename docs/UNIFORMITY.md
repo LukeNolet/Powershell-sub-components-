@@ -30,6 +30,7 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | `system/Toolkit-UpdateHistory.ps1` | yes (the origin) | no | no | no | no | yes |
 | `security/Toolkit-BitLockerStatus.ps1` | yes (since 2.7.1) | yes | no (see below) | yes | yes | yes |
 | `secureboot/Toolkit-SecureBootStatus.ps1` | yes | no (full audit is its own) | no | no | no | yes |
+| `core/Toolkit-DependencyCheck.ps1` | planned (1.6.0) | planned | planned | planned | planned | planned |
 | `core/Toolkit-BoundedCommand.ps1` | no | no | no | no | no | yes (the origin) |
 | `core/Toolkit-HResult.ps1` | no | no | no | no | no | yes (the origin) |
 | `core/Toolkit-RegistryTree.ps1` | no | no | no | no | no | yes (the origin) |
@@ -84,7 +85,17 @@ tool, with its own tests.
 | Audit Mode | `Get-FixedVolumeBitLockerState`, `Test-AllFixedVolumesDecrypted` | Sysprep needs every fixed volume decrypted, not only the system drive. |
 | DiskCheck | `Get-SystemDriveBitLockerSummary` | A short formatter over `Get-ToolkitBitLockerState`. |
 | Intune MDM | `Get-ImdServiceInventory`, `Get-ImdScheduledTaskInventory`, `Get-ImdCompanyPortalState` | Thin wrappers over the shared service, task and Appx components that add the Intune meaning (Intune Management Extension not installed is normal, task to enrollment GUID, Company Portal for the intended user). |
+| Repair | `Get-SfcCbsSummary` | Needs the `[SR]` lines of the SFC run it just started, per file, since a start time; `Get-ToolkitCbsSummary` counts the CBS.log tail. Fits once the shared function gains a `-Since` mode (see `ARCHITECTURE.md`, fit warnings). |
+| Event Viewer | `Get-EvdSfcRuns` | Lists every SFC run in CBS.log with its verdict; the shared function returns one summary. |
 | Intune MDM | `Get-ImdOutputRoot` | Reports must go to `%ProgramData%` locked to Administrators and SYSTEM, not next to the script, so `Resolve-ToolkitWritableDir` does not fit. |
+
+## Tool function prefixes
+
+Each tool's own functions use one noun prefix so modules from several tools can share a
+payload (a host or an all-in-one script). The prefix is set in each tool's `toolkit.json`
+as `functionPrefix` and enforced by `tools/verify-toolkit.mjs` check 9. Event Viewer `Evd`,
+Intune MDM `Imd`, Secure Boot `Sb`, Audit Mode `Am`, Repair Toolkit `Rt`, DiskCheck `Dc`.
+The rules, the per-tool audit and the plan are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Typed words in use
 

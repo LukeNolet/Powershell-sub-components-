@@ -4,6 +4,43 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.6.0] - 2026-12-01
+
+Groundwork so every tool can be split into reusable modules and later combined: an
+Event Viewer build that also runs the Intune MDM diagnostics, and a possible all-in-one
+script. No component changed.
+
+### Added
+- `docs/ARCHITECTURE.md`: the three layers (shared components here, tool modules in each
+  tool's `components/`, the standalone `.cmd` launcher), the rules for tool modules (one
+  function prefix per tool, no `exit` in a module, a session entry and a host-callable
+  `Invoke-<Prefix>Checks` entry, one state hashtable), how a host embeds another tool's
+  modules and checks them for drift, the all-in-one plan, the full audit of all six
+  tools on 2026-12-01, fit warnings for shared parts that do not suit a tool, and nine
+  recommended components that are deliberately not built until a tool needs them.
+- `core/Toolkit-DependencyCheck.ps1` 1.0.0: the start-of-run dependency check for every
+  tool. `Test-ToolkitDependencies` checks the Windows build range (and names the other
+  edition when the build is outside it), Server Core, the PowerShell version and edition,
+  FullLanguage mode, 32-bit PowerShell on 64-bit Windows, elevation, required and
+  optional commands, built-in modules and System32 programs; each item is Ok, Info, Warn
+  or Block with an action line. `Get-ToolkitPowerShell7Status` says whether PowerShell 7
+  is installed where the launcher looks, whether that version is still supported, and
+  whether and how it can be installed safely on this PC (x64 and Arm64 only; winget with
+  the MSI installer type on Windows 10/11 and Server 2025; the MSI or ZIP on Server 2022
+  and earlier and Server Core). `Write-ToolkitDependencyReport` prints it. Why it is a
+  new component: every tool needs the same check and the same advice, and none had one;
+  the owner asked for it on 2026-12-01. No dependencies, so it runs first.
+- `tools/Test-ToolkitComponents.ps1` 1.3.0: tests for the dependency check.
+- `tools/verify-toolkit.mjs` check 9 (composability): a function defined twice in one
+  payload fails (the second would silently replace the first); a tool function with the
+  shared `Toolkit` prefix fails; when `toolkit.json` sets `"functionPrefix"`, every tool
+  function must use it; a tool module file that calls `exit` fails. Every tool passes the
+  duplicate check today; the prefix check is opt-in so each tool switches on in its own
+  pull request.
+
+Every tool repository re-syncs `tools/verify-toolkit.mjs` and embeds
+`core/Toolkit-DependencyCheck.ps1` as it adopts the dependency check.
+
 ## [1.4.1] - 2026-12-01
 
 ### Fixed

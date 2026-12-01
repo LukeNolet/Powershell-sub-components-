@@ -1,5 +1,5 @@
 # Component : tools/Test-ToolkitComponents.ps1
-# Version   : 1.2.0
+# Version   : 1.3.0
 # Requires  : Windows PowerShell 5.1 (32-bit or 64-bit) or PowerShell 7.x, Windows
 # Purpose   : Windows-side behaviour tests for the shared components in this
 #             repository. Read-only: nothing is changed on the runner except
@@ -217,6 +217,22 @@ if ($rec.Count -eq 2) {
     Assert-True (($rec[1].Text -eq 'a-b') -and $rec[1].NoNewline) 'captured record keeps -Separator and -NoNewline'
 }
 $script:ToolkitCaptureBuffer.Clear()
+
+# --- Toolkit-DependencyCheck 1.0.0 ---
+$dep = Test-ToolkitDependencies -ToolName 'Component tests' -Commands @('Get-CimInstance') -Programs @('cmd.exe') -IncludePowerShell7Advice $true
+Assert-True ($dep.Ok) ('Test-ToolkitDependencies: runner passes (' + $dep.Blocked + ' blocker(s), ' + $dep.Warnings + ' warning(s))')
+$dep2 = Test-ToolkitDependencies -ToolName 'Out of range' -MinimumBuild 1 -MaximumBuild 2 -OutsideBuildAction 'Use the Compat edition.' -Commands @('Get-ToolkitNoSuchCommand') -Programs @('toolkit-no-such.exe') -OptionalCommands @('Get-ToolkitNoSuchOptional') -IncludePowerShell7Advice $false
+$names = @($dep2.Items | Where-Object { $_.Status -eq 'Block' } | ForEach-Object { $_.Name })
+Assert-True ((-not $dep2.Ok) -and ($names -contains 'Windows build') -and ($names -contains 'Command Get-ToolkitNoSuchCommand') -and ($names -contains 'Program toolkit-no-such.exe')) ('Test-ToolkitDependencies blocks: ' + ($names -join ', '))
+$bi = @($dep2.Items | Where-Object { $_.Name -eq 'Windows build' })[0]
+Assert-True ($bi.Action -eq 'Use the Compat edition.') 'Test-ToolkitDependencies names the other edition'
+Assert-True (@($dep2.Items | Where-Object { $_.Name -eq 'Command Get-ToolkitNoSuchOptional' -and $_.Status -eq 'Warn' }).Count -eq 1) 'optional command only warns'
+$p7 = Get-ToolkitPowerShell7Status
+Assert-True ((-not [string]::IsNullOrEmpty([string]$p7.Advice)) -and ($p7.CanInstall -eq [Environment]::Is64BitOperatingSystem)) ('Get-ToolkitPowerShell7Status: installed=' + $p7.Installed + ' ' + $p7.Version + ' supported=' + $p7.Supported)
+if ($PSVersionTable.PSEdition -eq 'Core') { Assert-True ($p7.Installed) 'Get-ToolkitPowerShell7Status finds the running PowerShell 7 in Program Files' }
+$old = Get-ToolkitPowerShell7Status -Now ([datetime]'2030-01-01')
+if ($old.Installed) { Assert-True ($old.Supported -eq $false -and $old.Status -eq 'Warn') 'an installed release past its end of support warns' }
+Write-ToolkitDependencyReport -Result $dep2
 
 Microsoft.PowerShell.Utility\Write-Host ''
 if ($script:Failures -gt 0) {
