@@ -4,7 +4,8 @@
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
 # Depends on: nothing (read-only registry and CIM)
 # Purpose   : One shared description of the running Windows installation.
-#               Get-ToolkitOsInfo - product, edition, version, build, UBR,
+#               Get-ToolkitOsInfo - product, family (Windows 10 / Windows 11 /
+#                                   Windows Server), edition, version, build, UBR,
 #                                   architecture, install and boot time
 #             ProductName in the registry still says "Windows 10" on Windows 11
 #             (Microsoft never changed that value). Builds 22000 and later are
@@ -49,6 +50,9 @@ function Get-ToolkitOsInfo {
         $product = $product -replace '^Windows 10\b', 'Windows 11'
     }
 
+    $installType = [string](& $read 'InstallationType')
+    if ($installType -like 'Server*' -or $product -match '\bServer\b') { $family = 'Windows Server' }
+
     $displayVersion = [string](& $read 'DisplayVersion')
     if ([string]::IsNullOrWhiteSpace($displayVersion)) { $displayVersion = [string](& $read 'ReleaseId') }
 
@@ -86,7 +90,7 @@ function Get-ToolkitOsInfo {
         ProductName      = $product
         Family           = $family
         EditionId        = [string](& $read 'EditionID')
-        InstallationType = [string](& $read 'InstallationType')
+        InstallationType = $installType
         DisplayVersion   = $displayVersion
         Build            = $build
         Ubr              = $ubrInt

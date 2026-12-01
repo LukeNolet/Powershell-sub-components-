@@ -71,7 +71,8 @@ Assert-True ($null -eq $script:ToolkitActivityHeartbeat) 'heartbeat runspace sto
 
 # --- System and security state (read-only) ---------------------------------
 $os = Get-ToolkitOsInfo
-Assert-True ($os.Build -gt 0 -and -not [string]::IsNullOrEmpty($os.ProductName)) ('Get-ToolkitOsInfo: ' + $os.Summary)
+Assert-True ($os.Build -gt 0 -and -not [string]::IsNullOrEmpty($os.ProductName)) ('Get-ToolkitOsInfo: ' + $os.Summary + ' family=' + $os.Family)
+Assert-True (-not ($os.ProductName -match 'Server' -and $os.Family -ne 'Windows Server')) 'Windows Server is not reported as Windows 11'
 Assert-True (-not ($os.Build -ge 22000 -and $os.ProductName -match '^Windows 10')) 'ProductName corrected for builds 22000+'
 Assert-True ($os.Architecture -eq 'x64') ('native architecture seen from this host: ' + $os.Architecture)
 $pr = Get-ToolkitPendingReboot -IncludeFirmware
