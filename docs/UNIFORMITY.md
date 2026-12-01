@@ -2,7 +2,10 @@
 
 Which local helper in each tool does the same job as a shared component, and what each
 tool should use instead. Audited on 2026-12-01 against the `main` branch of all five
-tool repositories. "Local" means the tool still carries its own copy under its own name.
+tool repositories, and updated the same day for Event Viewer PR #5 (merged), Secure Boot
+PR #6 and Audit Mode PR #8 (open when this was written). "Local" means the tool still
+carries its own copy under its own name. "Adopted" means the tool embeds the shared
+component through `tools/sync-components.mjs`.
 
 When a tool adopts a component it copies the file verbatim (see the rules in
 [`../README.md`](../README.md)) and deletes its local helper.
@@ -16,7 +19,7 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | Taskbar progress (OSC 9;4) | `Set-ToolkitTaskbarProgress` in SessionGuards | Event Viewer and Secure Boot (`Set-TerminalProgress`), Repair (`Set-TaskbarProgress`), Audit Mode (`Set-RepairTaskbarProgress`) |
 | Running indicator and step progress (no `Write-Progress`) | `console/Toolkit-Activity.ps1` | Repair (`Update-RepairProgress`, `Clear-RepairProgress`, uses `Write-Progress`), Audit Mode (`Update-RepairProgressBar`, `Repair-ConsoleProgress.ps1`), DiskCheck (`Update-DiskHealthProgress`), Event Viewer (`Repair-ConsoleProgress.ps1`) |
 | Timed single-key menu | `console/Toolkit-TimedChoice.ps1` | Event Viewer (`Read-TimedChoice`), Repair (`Read-TimedYesNo`, `Read-TimedIndex`, `Wait-SkippableSeconds`), Secure Boot (`Read-YesNoPrompt`) |
-| Typed-word confirmation for risky steps | `console/Toolkit-Confirm.ps1` | none before 1.1.0 (Repair, Secure Boot and Audit Mode used Y/N prompts that default to Yes) |
+| Typed-word confirmation for risky steps | `console/Toolkit-Confirm.ps1` | none before 1.1.0 (Repair, Secure Boot and Audit Mode used Y/N prompts that default to Yes). Event Viewer now asks for `CONTINUE`, not `EXPORT`, to go on despite low disk space (PR #5). Audit Mode asks for `SYSPREP` (reseal with `/oobe`) and `GENERALIZE` (`/generalize`) |
 | Exit pause | `Wait-ToolkitExitKey` in ScrollbackReplay | Secure Boot (`Wait-ExitConfirmation`) |
 
 ## Core, logging and output
@@ -37,13 +40,13 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | Job | Shared component | Local copies found |
 | --- | --- | --- |
 | Free-RAM minimum warning | `system/Toolkit-MemoryCheck.ps1` | none before 1.1.0 |
-| Windows product, version, build, UBR | `system/Toolkit-OsInfo.ps1` | Secure Boot (`Get-Windows11OsInfo`, `Get-WindowsOsInfoCompat`), Repair (`Get-InstalledOsInfo`), Audit Mode (`Get-OsAndAuditState`), Event Viewer (`Get-DetailedSystemProfile`) |
-| Pending restart | `system/Toolkit-PendingReboot.ps1` | Audit Mode (`Get-PendingRebootAndServicingState`), Secure Boot (`Test-PendingRebootAndFirmwareGate`), Repair (`Test-DiskAndReboot`) |
-| AC or battery power | `system/Toolkit-PowerSource.ps1` | Secure Boot (`Get-PowerSourceStatus`, did not count "fully charged" as AC), Repair (`Test-PowerAndDisk`) |
-| BitLocker state | `security/Toolkit-BitLockerStatus.ps1` | Secure Boot (`Get-BitLockerStatusFromCim`, `-FromModule`, `-FromManageBde`, `New-BitLockerResult`), DiskCheck (`Get-SystemDriveBitLockerSummary`), Audit Mode (`Get-FixedVolumeBitLockerState`, `Test-AllFixedVolumesDecrypted`), Repair (`Test-BitLockerPreBootPin`) |
+| Windows product, version, build, UBR | `system/Toolkit-OsInfo.ps1` | Adopted: Secure Boot (PR #6). Local: Repair (`Get-InstalledOsInfo`), Audit Mode (`Get-OsAndAuditState`, stays local because it also reads the Audit Mode state), Event Viewer (`Get-DetailedSystemProfile`) |
+| Pending restart | `system/Toolkit-PendingReboot.ps1` | Adopted: Event Viewer (PR #5), Secure Boot (PR #6), Audit Mode (PR #8). Local: Repair (`Test-DiskAndReboot`) |
+| AC or battery power | `system/Toolkit-PowerSource.ps1` | Adopted: Secure Boot (PR #6, replaces `Get-PowerSourceStatus`, which did not count "fully charged" as AC). Local: Repair (`Test-PowerAndDisk`) |
+| BitLocker state | `security/Toolkit-BitLockerStatus.ps1` | Adopted: Secure Boot (PR #6, replaces `Get-BitLockerStatusFromCim`, `-FromModule`, `-FromManageBde`, `New-BitLockerResult`). Local: DiskCheck (`Get-SystemDriveBitLockerSummary`), Audit Mode (`Get-FixedVolumeBitLockerState`, `Test-AllFixedVolumesDecrypted`, stays local because it checks every fixed volume), Repair (`Test-BitLockerPreBootPin`) |
 | Secure Boot 2023 certificate verdict | `secureboot/Toolkit-SecureBootStatus.ps1` | Event Viewer (embedded copy), Secure Boot (`Get-SecureBootStateSafe`, full audit stays tool-local) |
-| Installed updates and feature-update history | `system/Toolkit-UpdateHistory.ps1` (`Get-ToolkitUpdateTimeline`, lifted from Event Viewer) | Event Viewer (`Get-UpdateChangeTimeline`, the original) |
-| Embedding components into `.cmd` payloads | `tools/sync-components.mjs` | Secure Boot and DiskCheck (the origin), Repair |
+| Installed updates and feature-update history | `system/Toolkit-UpdateHistory.ps1` (`Get-ToolkitUpdateTimeline`, lifted from Event Viewer) | Adopted: Event Viewer (PR #5, replaces `Get-UpdateChangeTimeline`, the original) |
+| Embedding components into `.cmd` payloads | `tools/sync-components.mjs` | Secure Boot and DiskCheck (the origin), Repair, Event Viewer (PR #5, `components/shared/`) |
 
 ## Launcher and checks
 

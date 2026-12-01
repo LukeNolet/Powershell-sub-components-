@@ -60,7 +60,8 @@ an AI Studio project or a chat is a copy and may be stale.
   window-title heartbeat, taskbar progress).
 - Any step that could cause problems on the system asks for a typed word through
   `Read-ToolkitTypedConfirmation`: `REPAIR` (DISM, SFC, cleanup), `RESTART` (reboot),
-  `APPLY` (policy, registry, Secure Boot changes), `SYSPREP` (generalize), `SUSPEND`
+  `APPLY` (policy, registry, Secure Boot changes), `SYSPREP` (Sysprep reseal
+  with `/oobe`), `GENERALIZE` (Sysprep `/generalize`, cannot be undone), `SUSPEND`
   (BitLocker suspension), `CONTINUE` (go on despite a warning). Keep `CONTINUE` separate
   from the action word so pre-approving one never approves the other. Never replace this with a Y/N prompt or a default of Yes.
 - Check free memory at start with `Test-ToolkitFreeMemory` using the values in

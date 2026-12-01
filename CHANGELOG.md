@@ -4,6 +4,18 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.3.3] - 2026-12-01
+
+### Changed
+- Standard typed words (`README.md`, `GEMINI.md`): `SYSPREP` now means a Sysprep reseal
+  with `/oobe`, and `GENERALIZE` is added for Sysprep `/generalize`, which cannot be
+  undone. This matches what Audit Mode already asks for.
+- `docs/UNIFORMITY.md`: updated for Event Viewer PR #5 (`components/shared/` with
+  `sync-components`, shared UpdateHistory and PendingReboot, `CONTINUE` instead of
+  `EXPORT`), Secure Boot PR #6 (shared OsInfo, BitLockerStatus, PowerSource and
+  PendingReboot) and Audit Mode PR #8 (shared PendingReboot). Audit Mode's
+  every-volume BitLocker check and `Get-OsAndAuditState` stay local.
+
 ## [1.3.2] - 2026-12-01
 
 ### Added
