@@ -1,6 +1,6 @@
 # ============================================================================
 # Component : Toolkit-Log
-# Version   : 1.0.0
+# Version   : 1.0.1
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
 # Depends on: nothing
 # Purpose   : Default UTF-8 (no BOM) debug log + Start-Transcript, opt-out with
@@ -15,6 +15,9 @@
 #             output is not written to the transcript a second time.
 # Source    : Write-ToolkitLog.ps1 from the Audit Mode / Sysprep repo, v3.1.0.
 #             The fallback folder name is now a parameter instead of fixed.
+#             1.0.1: Start-Transcript uses -LiteralPath. With -Path, a folder name
+#             with [ or ] (for example "Tools [2025]") is read as a wildcard and
+#             the transcript silently did not start.
 # ============================================================================
 Set-StrictMode -Version 2.0
 
@@ -52,7 +55,7 @@ function Initialize-ToolkitLog {
     foreach ($dir in $candidates) {
         try {
             if (-not (Test-Path -LiteralPath $dir)) {
-                New-Item -ItemType Directory -Path $dir -Force -ErrorAction Stop | Out-Null
+                [void][System.IO.Directory]::CreateDirectory($dir)
             }
             $probe = Join-Path $dir ('.write_test_' + [Guid]::NewGuid().ToString('N'))
             [System.IO.File]::WriteAllText($probe, 'ok', $script:ToolkitUtf8NoBom)
@@ -90,7 +93,7 @@ function Initialize-ToolkitLog {
     }
 
     try {
-        Start-Transcript -Path $script:ToolkitTranscriptPath -Force -ErrorAction Stop | Out-Null
+        Start-Transcript -LiteralPath $script:ToolkitTranscriptPath -Force -ErrorAction Stop | Out-Null
         $script:ToolkitTranscriptOn = $true
     } catch {
         $script:ToolkitTranscriptOn = $false

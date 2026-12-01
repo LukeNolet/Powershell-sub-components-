@@ -43,18 +43,18 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 
 | Component | Version | Functions | Depends on |
 | --- | --- | --- | --- |
-| `console/Toolkit-Activity.ps1` | 1.0.1 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
+| `console/Toolkit-Activity.ps1` | 1.0.2 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
 | `console/Toolkit-Confirm.ps1` | 1.0.1 | `Read-ToolkitTypedConfirmation` | Activity (optional) |
 | `console/Toolkit-ScrollbackReplay.ps1` | 1.1.0 | `Enter-ToolkitAltBuffer`, `Exit-ToolkitAltBuffer`, `Wait-ToolkitExitKey`, `Write-Host` proxy | none |
-| `console/Toolkit-SessionGuards.ps1` | 1.0.0 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
+| `console/Toolkit-SessionGuards.ps1` | 1.0.1 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
 | `console/Toolkit-TimedChoice.ps1` | 1.1.0 | `Read-ToolkitTimedChoice` | SafeHelpers, Activity (optional) |
 | `core/Toolkit-SafeHelpers.ps1` | 1.1.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
-| `io/Toolkit-OutputDir.ps1` | 1.0.0 | `Resolve-ToolkitWritableDir` | none |
-| `logging/Toolkit-Log.ps1` | 1.0.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
+| `io/Toolkit-OutputDir.ps1` | 1.0.1 | `Resolve-ToolkitWritableDir` | none |
+| `logging/Toolkit-Log.ps1` | 1.0.1 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
 | `secureboot/Toolkit-SecureBootStatus.ps1` | 1.0.1 | `Get-ToolkitSecureBootState` | none |
-| `security/Toolkit-BitLockerStatus.ps1` | 1.1.0 | `Get-ToolkitBitLockerState` | none |
+| `security/Toolkit-BitLockerStatus.ps1` | 1.1.1 | `Get-ToolkitBitLockerState`, `Resolve-ToolkitBitLockerProtection` | none |
 | `system/Toolkit-MemoryCheck.ps1` | 1.0.1 | `Get-ToolkitMemoryStatus`, `Test-ToolkitFreeMemory` | none |
-| `system/Toolkit-OsInfo.ps1` | 1.1.0 | `Get-ToolkitOsInfo` | SafeHelpers |
+| `system/Toolkit-OsInfo.ps1` | 1.1.1 | `Get-ToolkitOsInfo` | SafeHelpers |
 | `system/Toolkit-PendingReboot.ps1` | 1.1.0 | `Get-ToolkitPendingReboot` | SafeHelpers |
 | `system/Toolkit-PowerSource.ps1` | 1.0.0 | `Get-ToolkitPowerSource` | none |
 | `system/Toolkit-UpdateHistory.ps1` | 1.0.1 | `Get-ToolkitUpdateTimeline`, `Get-ToolkitUpdateKind` | SafeHelpers |
@@ -208,6 +208,9 @@ pauses. A clean exit deletes the file.
 - [Windows 11 requirements](https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements) - Microsoft Learn: 4 GB minimum installed memory.
 - [Win32_Battery class](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-battery) - Microsoft Learn: `BatteryStatus` values 1 to 11 for the power-source check.
 - [GetKeyProtectorType method of the Win32_EncryptableVolume class](https://learn.microsoft.com/en-us/windows/win32/secprov/getkeyprotectortype-win32-encryptablevolume) - Microsoft Learn: key protector type numbers 0 to 10.
+- [GetProtectionStatus method of the Win32_EncryptableVolume class](https://learn.microsoft.com/en-us/windows/win32/secprov/getprotectionstatus-win32-encryptablevolume) - Microsoft Learn: PROTECTION OFF also covers a partially encrypted volume, so only a fully encrypted volume is reported as Suspended.
+- [Start-Transcript](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.host/start-transcript?view=powershell-5.1) - Microsoft Learn: `-LiteralPath`, used so folder names with `[` `]` work.
+- [about_Language_Modes](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_language_modes?view=powershell-7.4) - Microsoft Learn: `$ExecutionContext.SessionState.LanguageMode`, checked by the launcher before the payload runs.
 - [GetSuspendCount method of the Win32_EncryptableVolume class](https://learn.microsoft.com/en-us/windows/win32/secprov/getsuspendcount-win32-encryptablevolume) - Microsoft Learn: reboots left before BitLocker protection resumes.
 - [CM_PROB_NEED_RESTART](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/cm-prob-need-restart) - Microsoft Learn: Device Manager code 14, used for the firmware restart check.
 - [Set the progress bar in the Windows Terminal](https://learn.microsoft.com/en-us/windows/terminal/tutorials/progress-bar-sequences) - Microsoft Learn: OSC 9;4 states 0 to 4 for taskbar progress.

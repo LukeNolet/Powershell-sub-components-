@@ -1,6 +1,6 @@
 # ============================================================================
 # Component : Toolkit-OsInfo
-# Version   : 1.1.0
+# Version   : 1.1.1
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
 # Depends on: core/Toolkit-SafeHelpers.ps1 1.1.0 (Get-ToolkitRegistryItem, so a
 #             32-bit host reads the 64-bit CurrentVersion key)
@@ -15,6 +15,10 @@
 # Source    : Merged from Get-Windows11OsInfo (Secure Boot 2023 Audit & Enroll),
 #             Get-InstalledOsInfo (System Repair Toolkit), Get-OsAndAuditState
 #             (Audit Mode) and Get-DetailedSystemProfile (Event Viewer).
+#             1.1.1: Architecture comes from the machine-wide PROCESSOR_ARCHITECTURE
+#             (Session Manager\Environment). An x64 PowerShell 7 emulated on an
+#             ARM64 PC sees PROCESSOR_ARCHITECTURE=AMD64 and no
+#             PROCESSOR_ARCHITEW6432, so it was reported as x64.
 # ============================================================================
 Set-StrictMode -Version 2.0
 
@@ -70,7 +74,9 @@ function Get-ToolkitOsInfo {
     }
 
     $osArch = 'x86'
-    $nativeArch = [string]$env:PROCESSOR_ARCHITEW6432
+    $nativeArch = ''
+    try { $nativeArch = [string](Get-ToolkitRegValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' -Name 'PROCESSOR_ARCHITECTURE' -DefaultValue '') } catch {}
+    if ([string]::IsNullOrEmpty($nativeArch)) { $nativeArch = [string]$env:PROCESSOR_ARCHITEW6432 }
     if ([string]::IsNullOrEmpty($nativeArch)) { $nativeArch = [string]$env:PROCESSOR_ARCHITECTURE }
     switch -Regex ($nativeArch) {
         'ARM64' { $osArch = 'ARM64' }

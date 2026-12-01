@@ -1,6 +1,6 @@
 # ============================================================================
 # Component : Toolkit-BitLockerStatus
-# Version   : 1.1.0
+# Version   : 1.1.1
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe,
 #             Administrator for full detail (Win32_EncryptableVolume)
 # Depends on: nothing (read-only; it never suspends or changes BitLocker)
@@ -33,6 +33,11 @@
 #             Get-SystemDriveBitLockerSummary (DiskCheck),
 #             Get-FixedVolumeBitLockerState (Audit Mode) and
 #             Test-BitLockerPreBootPin (System Repair Toolkit).
+#             1.1.1: "Suspended" is reported only for a FULLY encrypted volume.
+#             GetProtectionStatus returns PROTECTION OFF for a partially
+#             encrypted volume too (encryption still running or paused), so a
+#             volume being encrypted was wrongly shown as Suspended.
+#             Resolve-ToolkitBitLockerProtection holds the rule (tested offline).
 # ============================================================================
 Set-StrictMode -Version 2.0
 
@@ -51,6 +56,23 @@ function ConvertTo-ToolkitKeyProtectorName {
         10 { return 'CngProtector' }
         default { return 'Unknown' }
     }
+}
+
+function Resolve-ToolkitBitLockerProtection {
+    # Protection label from the raw values. GetProtectionStatus is OFF for a partially
+    # encrypted volume and when the key is in the clear (protectors disabled = suspended),
+    # so only a fully encrypted volume with protectors and protection off is Suspended.
+    param(
+        $ProtectionOn,
+        [string]$ConversionStatus = 'Unknown',
+        [int]$KeyProtectorCount = 0
+    )
+    if ($ProtectionOn -eq $true) { return 'On' }
+    if ($ProtectionOn -eq $false) {
+        if ($ConversionStatus -eq 'FullyEncrypted' -and $KeyProtectorCount -gt 0) { return 'Suspended' }
+        return 'Off'
+    }
+    return 'Unknown'
 }
 
 function Get-ToolkitBitLockerState {
@@ -166,9 +188,6 @@ function Get-ToolkitBitLockerState {
     foreach ($kpName in @('TpmPin', 'TpmStartupKey', 'TpmPinStartupKey', 'ExternalKey', 'Passphrase')) {
         if (@($r.KeyProtectors) -contains $kpName) { $r.RequiresBootInput = $true }
     }
-    # Protection off on an encrypted volume that still has protectors = suspended
-    if ($r.ProtectionOn -eq $false -and $r.ConversionStatus -ne 'FullyDecrypted' -and $r.ConversionStatus -ne 'Unknown' -and @($r.KeyProtectors).Count -gt 0) {
-        $r.Protection = 'Suspended'
-    }
+    $r.Protection = Resolve-ToolkitBitLockerProtection -ProtectionOn $r.ProtectionOn -ConversionStatus $r.ConversionStatus -KeyProtectorCount (@($r.KeyProtectors).Count)
     return [PSCustomObject]$r
 }
