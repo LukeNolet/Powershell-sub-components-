@@ -87,6 +87,13 @@ an AI Studio project or a chat is a copy and may be stale.
   event log file format), KB (Knowledge Base article number), PCR (Platform
   Configuration Register), SBAT (Secure Boot Advanced Targeting), SVN (Security Version
   Number), CSM (Compatibility Support Module), ECC (Error-Correcting Code memory).
+- Every source you rely on (Microsoft Learn page, support article, forum thread) is
+  listed with the repository's other sources, in the same format, in the README
+  `## Sources` section and in the PDF source page:
+  `- [Exact page title](URL) - Publisher: what it backs in this repository.`
+  Do not cite a page you did not open.
+- License: MIT, `Copyright (c) 2026 LukeNolet`, identical in every repository. Do not
+  change it or add other license text.
 - If you need an acronym that is not on this list, check that Microsoft Learn uses it
   first, then add it here.
 
