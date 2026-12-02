@@ -9,6 +9,7 @@ Read-only facts about the PC that tools check before they start real work.
 | `Toolkit-PendingReboot.ps1` | 1.1.0 | Is Windows waiting for a restart from updates, servicing, a rename or a firmware device? Leftover file-rename entries are shown but do not count, because they are often permanent. |
 | `Toolkit-PowerSource.ps1` | 1.0.0 | Is the PC on mains power or battery? Long repairs and firmware changes should not run on battery. |
 | `Toolkit-UpdateHistory.ps1` | 1.0.1 | One dated list of feature updates, monthly updates, drivers and packages, including failures and uninstalls, so a problem's start date can be matched to the change just before it. |
+| `Toolkit-WindowsEdition.ps1` | 1.0.0 | `Get-ToolkitWindowsEdition`: caption, `EditionId`, SKU, `IsHome`, `EntraJoinSupported` (Home editions cannot join Microsoft Entra ID) and the activation state (`LicenseStatus` from `SoftwareLicensingProduct`). Read-only. |
 | `Toolkit-ComponentHealth.ps1` | 1.0.0 | Reads DISM `/CheckHealth` and `sfc /verifyonly` results (`ConvertFrom-ToolkitDismCheckHealth`, `ConvertFrom-ToolkitSfcVerify`), the "cannot repair" lines in `CBS.log` and recent `dism.log` errors (`Get-ToolkitCbsSummary`), and the version and signature of System32 files (`Get-ToolkitFileSignatureInfo`). Parsing only: the tool decides whether DISM or SFC runs at all. |
 | `Toolkit-ScheduledTaskState.ps1` | 1.0.0 | `Get-ToolkitScheduledTaskState -TaskPath`: every task under a folder with state, last and next run, last result (and its hex form), the program it runs and whether that program exists, and the account. Nothing is started, changed or removed. |
 | `Toolkit-ServiceState.ps1` | 1.0.0 | `Get-ToolkitServiceState -Name -ExpectedRunning`: start mode, state, exit codes, dependencies, trigger-start, and an assessment (Running, Disabled, StoppedButExpectedRunning, StoppedNormal, Stopped, Missing). A stopped manual or trigger-start service is normal. |
@@ -17,6 +18,7 @@ Read-only facts about the PC that tools check before they start real work.
 
 ## Changes
 
+- 1.7.0: WindowsEdition added (from the Intune MDM diagnostic tool).
 - 1.4.0: ComponentHealth, ScheduledTaskState, ServiceState, TimeSync and TpmStatus added (from the Intune MDM diagnostic tool).
 - 1.3.5: OsInfo 1.1.1 reads the native architecture from the registry, so x64 PowerShell 7 on an ARM64 PC reports ARM64.
 - 1.3.1: OsInfo 1.1.0, PendingReboot 1.1.0 and UpdateHistory 1.0.1 read the 64-bit registry view from a 32-bit host. MemoryCheck 1.0.1 (comment wording only).

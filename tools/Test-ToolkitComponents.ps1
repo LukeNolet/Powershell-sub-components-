@@ -1,5 +1,5 @@
 # Component : tools/Test-ToolkitComponents.ps1
-# Version   : 1.3.0
+# Version   : 1.4.0
 # Requires  : Windows PowerShell 5.1 (32-bit or 64-bit) or PowerShell 7.x, Windows
 # Purpose   : Windows-side behaviour tests for the shared components in this
 #             repository. Read-only: nothing is changed on the runner except
@@ -200,6 +200,60 @@ if (Test-ToolkitAdministrator) {
 }
 try { [System.IO.Directory]::Delete($sd, $true); [System.IO.Directory]::Delete($dd, $true); [System.IO.File]::Delete($zip) } catch {}
 
+# --- Toolkit-CollectionStep (1.7.0) ------------------------------------------
+$cv = New-ToolkitCoverage
+$u = [PSCustomObject]@{ IsAdmin = $false; IsSystem = $false; ContextKind = 'StandardUser' }
+$sy = [PSCustomObject]@{ IsAdmin = $true; IsSystem = $true; ContextKind = 'SYSTEM' }
+$x = Invoke-ToolkitCollectionStep -Coverage $cv -Name 'admin only' -Requires Admin -Context $u -ScriptBlock { 1 }
+Assert-True ($null -eq $x -and $cv.Rows[0].Status -eq 'Skipped') 'CollectionStep: Admin step skipped for a standard user'
+$x = Invoke-ToolkitCollectionStep -Coverage $cv -Name 'partial' -Requires AdminForFull -Context $u -ScriptBlock { 2 }
+Assert-True ($x -eq 2 -and $cv.Rows[1].Status -eq 'Partial') 'CollectionStep: AdminForFull runs and is Partial'
+$x = Invoke-ToolkitCollectionStep -Coverage $cv -Name 'user' -Requires User -Context $sy -ScriptBlock { 3 }
+Assert-True ($null -eq $x -and $cv.Rows[2].Status -eq 'Skipped') 'CollectionStep: User step skipped as SYSTEM'
+$x = Invoke-ToolkitCollectionStep -Coverage $cv -Name 'denied' -Context $u -ScriptBlock { [void](Get-ChildItem -LiteralPath 'HKLM:\SECURITY' -ErrorAction Stop) }
+Assert-True ($cv.Rows[3].Status -in @('AccessDenied', 'Collected')) ('CollectionStep: HKLM\SECURITY as this session -> ' + $cv.Rows[3].Status + ' ' + $cv.Rows[3].Reason)
+[void](Add-ToolkitCoverageNote -Coverage $cv -Name 'partial' -Reason 'note')
+$cs = Get-ToolkitCoverageSummary -Coverage $cv
+Assert-True ((-not $cs.Complete) -and $cs.Skipped -eq 2 -and (@(Format-ToolkitCoverageText -Coverage $cv).Count -ge 3)) 'CollectionStep: summary and text'
+
+# --- 1.7.0 device profile, domain and MDM inventory components -----------------
+# The runner's rights and join state vary, so each check proves the documented shape
+# comes back without stopping the script, not specific values.
+function Test-HasProps($Obj, [string[]]$Names) { if ($null -eq $Obj) { return $false }; foreach ($n in $Names) { if (-not ($Obj.PSObject.Properties.Name -contains $n)) { return $false } }; return $true }
+$snap = Get-ToolkitRegistrySnapshot -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -MaxDepth 0 -MaxKeys 5
+Assert-True ($snap.Present -and @($snap.Rows).Count -gt 0 -and (Test-HasProps $snap.Rows[0] @('KeyPath', 'ValueName', 'ValueData'))) 'RegistrySnapshot: rows with KeyPath, ValueName, ValueData'
+$snapMissing = Get-ToolkitRegistrySnapshot -Path 'HKLM:\SOFTWARE\Toolkit-NoSuchKey-0000'
+Assert-True ((-not $snapMissing.Present) -and @($snapMissing.Rows).Count -eq 0) 'RegistrySnapshot: a missing key is not Present'
+$ed = Get-ToolkitWindowsEdition
+Assert-True ((Test-HasProps $ed @('EditionId', 'IsHome', 'EntraJoinSupported', 'LicenseStatus')) -and -not [string]::IsNullOrEmpty([string]$ed.EditionId)) ('WindowsEdition: ' + $ed.EditionId + ', ' + $ed.LicenseStatus)
+$fakeEntra = [PSCustomObject]@{ JoinType = 'HybridJoined'; Fields = [ordered]@{ AzureAdJoined = 'YES'; DomainJoined = 'YES'; WorkplaceJoined = 'NO'; DomainName = 'CONTOSO'; TenantName = 'Contoso'; MdmUrl = '' } }
+$jp = Get-ToolkitDeviceJoinProfile -Entra $fakeEntra
+Assert-True ($jp.Profile -eq 'Hybrid' -and (Get-ToolkitJoinProfileFamily $jp.Profile) -eq 'Domain' -and @($jp.Reasons).Count -ge 2) 'EntraJoinState: AzureAdJoined + DomainJoined is Hybrid, with reasons'
+$fakeEntra.Fields.DomainJoined = 'NO'
+Assert-True ((Get-ToolkitDeviceJoinProfile -Entra $fakeEntra).Profile -eq 'EntraJoined') 'EntraJoinState: Entra only is EntraJoined'
+$fakeEntra.Fields.AzureAdJoined = 'NO'; $fakeEntra.Fields.WorkplaceJoined = 'YES'; $fakeEntra.JoinType = 'Workgroup'
+Assert-True ((Get-ToolkitDeviceJoinProfile -Entra $fakeEntra).Profile -eq 'Workgroup') 'EntraJoinState: a registered work account on a workgroup PC is Workgroup'
+Assert-True (@($script:ToolkitJoinProfiles.Keys).Count -eq 4) 'EntraJoinState: four profiles for the start menu'
+$ejr = Get-ToolkitEntraJoinRegistry
+Assert-True (Test-HasProps $ejr @('JoinInfo', 'TenantInfo', 'DeniedKeys')) 'EntraJoinState: join registry shape'
+$wa = Get-ToolkitWorkAccounts
+Assert-True (Test-HasProps $wa @('Present', 'Count')) 'EntraJoinState: work accounts shape'
+$dhNo = Get-ToolkitDomainHealth -Inventory ([PSCustomObject]@{ PartOfDomain = $false; Domain = 'WORKGROUP' }) -Entra ([PSCustomObject]@{ JoinType = 'Workgroup'; Fields = [ordered]@{ DomainJoined = 'NO' } })
+Assert-True ((-not $dhNo.Applicable) -and $dhNo.DcLocatorDns -eq 'NotTested' -and @($dhNo.BlockedDcPorts).Count -eq 0) 'DomainHealth: not applicable off a domain, nothing tested'
+$gph = Get-ToolkitGroupPolicyHealth
+Assert-True ($null -ne $gph) 'DomainHealth: Group Policy health returns'
+$pol = Get-ToolkitMdmPolicyState
+Assert-True (Test-HasProps $pol @('Areas', 'ProviderCount', 'MdmWinsOverGp', 'DisableRegistration', 'DeniedKeys')) 'MdmPolicyState: shape'
+$imeS = Get-ToolkitIntuneExtensionState
+Assert-True ((Test-HasProps $imeS @('Installed', 'Win32Apps', 'Win32AppFailures', 'ScriptFailures', 'DeniedKeys')) -and $imeS.Installed -is [bool]) ('IntuneAppState: extension shape (installed ' + $imeS.Installed + ')')
+$lobS = Get-ToolkitMsiLobState
+Assert-True (Test-HasProps $lobS @('Present', 'Apps', 'Failures')) 'IntuneAppState: MSI LOB shape'
+$cmS = Get-ToolkitCoManagementState
+Assert-True ((Test-HasProps $cmS @('ClientInstalled', 'SiteCode', 'LogPresent')) -and $cmS.ClientInstalled -is [bool]) 'CoManagement: shape'
+$wmiOk = $false; try { $null = @(Get-ToolkitMdmWmiBridge); $wmiOk = $true } catch { $wmiOk = -not [string]::IsNullOrEmpty($_.Exception.Message) }
+Assert-True $wmiOk 'MdmWmiBridge: callable (Windows answers only to SYSTEM; callers gate it with -Requires System)'
+$dfS = Get-ToolkitDefenderFirewallState
+Assert-True ((Test-HasProps $dfS @('Defender', 'Firewall', 'Notes')) -and (@($dfS.Firewall).Count -gt 0 -or @($dfS.Notes).Count -gt 0)) 'DefenderFirewall: firewall profiles or a note why not'
 # --- Toolkit-RunAsUser 1.0.0 (1.6.0): run a command as the signed-in user ----
 $w = ConvertTo-ToolkitCmdWrappedCommandLine -ProgramPath 'C:\Windows\System32\dsregcmd.exe' -Arguments @('/status') -OutFile 'C:\T\o.txt' -ErrFile 'C:\T\e.txt'
 Assert-True ($w.Ok -and $w.CmdArguments -eq '/d /s /c ""C:\Windows\System32\dsregcmd.exe" /status 1>>"C:\T\o.txt" 2>>"C:\T\e.txt""') ('cmd.exe wrapper: ' + $w.CmdArguments)

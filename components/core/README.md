@@ -26,6 +26,7 @@ PowerShell, but these helpers give the right answer either way.
 | `Toolkit-BoundedCommand.ps1` | 1.0.0 | `Invoke-ToolkitBoundedCommand` | Runs a console program with a hard time limit (`TimedOut`, the program is stopped) and captures stdout lines, stderr text and the exit code. For read-only commands that can hang: `dsregcmd`, `nltest`, `gpresult`, `w32tm`, `sc`, `netsh`. `Invoke-ToolkitNativeCommand` has no limit and `Invoke-ToolkitProcessWithActivity` never stops the program. |
 | `Toolkit-HResult.ps1` | 1.0.0 | `ConvertTo-ToolkitHResult`, `Get-ToolkitHResultsFromText`, `Get-ToolkitHResultInfo`, `Format-ToolkitHResultList` | Turns signed or unsigned decimals and hex into `0xXXXXXXXX` (registry and events store `0x80180024` as `-2145910748` or `2149056548`), finds every code in a text, and names the Microsoft-documented MDM enrollment (`MENROLL_E_*`), device registration (`DSREG_*`) and common Win32 codes. |
 | `Toolkit-RegistryTree.ps1` | 1.0.0 | `Get-ToolkitRegistryKeyState`, `Get-ToolkitRegistryTree`, `Open-ToolkitRegistryKeyChecked`, `Get-ToolkitDictValue`, `Test-ToolkitGuid`, `ConvertTo-ToolkitGuidKey` | Reads keys in the 64-bit view and says why a key has no data: `Present`, `Empty`, `MissingKey`, `AccessDenied` or `Error`. `Get-ToolkitRegistryItem` returns `$null` for both a missing key and one the session may not read, which a diagnostic must tell apart. The tree walk has depth and key-count limits. |
+| `Toolkit-CollectionStep.ps1` | 1.0.0 | `Invoke-ToolkitCollectionStep`, `New-ToolkitCoverage`, `Get-ToolkitRightsCheck`, `Add-ToolkitCoverageNote`, `Get-ToolkitCoverageSummary`, `Format-ToolkitCoverageText` | Added in 1.7.0. Runs each diagnostic step only where the session has the rights it needs (`None`, `Admin`, `System`, `User`, or `AdminForFull` / `SystemForFull` / `UserForFull`, which run anyway and are marked Partial) and keeps a coverage log: Collected, Partial, Skipped, AccessDenied or Failed, with the reason and how to get the rest (run elevated, as SYSTEM, or as the user). A failing step never stops the tool. |
 | `Toolkit-ExecutionContext.ps1` | 1.0.0 | `Get-ToolkitExecutionContext` | Who the script runs as: identity and SID, SYSTEM or elevated or standard user, the signed-in user, the current UPN, 64-bit or not, PowerShell edition, and whether it is the expected user. Remote tools often run as SYSTEM, where per-user state is not visible. |
 
 ## Added in 1.6.0
@@ -33,6 +34,14 @@ PowerShell, but these helpers give the right answer either way.
 | File | Version | Functions | In short |
 | --- | --- | --- | --- |
 | `Toolkit-DependencyCheck.ps1` | 1.0.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | The start-of-run check every tool runs: Windows build range (and which edition to use outside it), Server Core, PowerShell version and edition, language mode, 32-bit PowerShell on 64-bit Windows, Administrator, required and optional commands, modules and System32 programs. Each item is Ok, Info, Warn or Block with an action in plain words. Also says whether PowerShell 7 is installed, still supported, and whether and how it can be installed safely. No dependencies, so it can run before anything else. |
+
+## Added in 1.7.0
+
+| File | Version | Functions | In short |
+| --- | --- | --- | --- |
+| `Toolkit-RegistrySnapshot.ps1` | 1.0.0 | `Get-ToolkitRegistrySnapshot -Path -MaxDepth -MaxKeys` | Flattens a registry tree into rows (`KeyPath`, `ValueName`, `ValueData`) for a CSV or JSON report. Returns `Present`, `Rows` and `DeniedKeys`: keys the session could not open are counted, not hidden, so a caller can mark its step Partial. Depth and key limits keep big trees bounded. |
+
+`Toolkit-CollectionStep.ps1` (above) is also new in 1.7.0.
 
 ## Added in 1.8.0
 
@@ -43,8 +52,8 @@ PowerShell, but these helpers give the right answer either way.
 ## Changes
 
 - 1.8.0: RunAsUser added (asked for by the owner; first consumer the Intune MDM diagnostic tool).
+- 1.7.0: CollectionStep and RegistrySnapshot added (from the Intune MDM diagnostic tool).
 - 1.6.0: DependencyCheck added (asked for by the owner for all six tools).
-
 - 1.4.0: BoundedCommand, HResult, RegistryTree and ExecutionContext added (from the Intune MDM diagnostic tool).
 - 1.3.1: 1.1.0 adds the 64-bit registry helpers.
 - 1.0.0: first version, from the Event Viewer and Audit Mode tools.
