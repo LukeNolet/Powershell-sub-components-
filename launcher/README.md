@@ -99,7 +99,7 @@ Other variables the launcher sets for the payload: `SCRIPT_PATH`, `SCRIPT_DIR`,
 | 2 | Blocked by a safety gate, or a critical finding |
 | 3+ | Tool-specific, documented in that tool's README |
 
-Through UAC: when the script was not started as Administrator and you accept the UAC
+Through UAC (1.9.0): the launcher finds Windows Terminal once and opens an elevated `wt.exe` directly (one hop fewer), falling back to an elevated `cmd.exe`. When the script was not started as Administrator and you accept the UAC
 prompt, the first window waits for the elevated window and ends with its exit code
 (Ctrl+C or closing the elevated window gives 1, a cancelled or failed UAC prompt gives 1).
 If the elevated window hands the run to Windows Terminal, the code from that tab cannot

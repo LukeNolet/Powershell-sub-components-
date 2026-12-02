@@ -1,6 +1,6 @@
 # core
 
-`Toolkit-SafeHelpers.ps1` (1.1.0) holds the small helpers that keep scripts working
+`Toolkit-SafeHelpers.ps1` (1.2.0) holds the small helpers that keep scripts working
 under `Set-StrictMode` on both Windows PowerShell 5.1 and PowerShell 7:
 
 | Function | What it does |
@@ -59,3 +59,5 @@ PowerShell, but these helpers give the right answer either way.
 - 1.0.0: first version, from the Event Viewer and Audit Mode tools.
 
 Details: [`CHANGELOG.md`](../../CHANGELOG.md).
+
+1.9.0: `Toolkit-SafeHelpers` 1.2.0, `Toolkit-BoundedCommand` 1.1.0 and `Toolkit-DependencyCheck` 1.1.0 write trace lines to the debug log when `Write-ToolkitTrace` exists; the dependency check adds `-Admin`, `-AdminOnlyChecks` and `Get-ToolkitElevationState` (see the main README).

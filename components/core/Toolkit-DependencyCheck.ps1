@@ -1,6 +1,6 @@
 # ============================================================================
 # Component : Toolkit-DependencyCheck
-# Version   : 1.0.0
+# Version   : 1.1.0
 # Requires  : Windows PowerShell 5.0 or later or PowerShell 7.x, Set-StrictMode 2.0 safe
 # Depends on: none (runs first, before anything else can fail)
 # Purpose   : Start-of-run dependency check that tells the user what to do.
@@ -10,11 +10,18 @@
 #                   Windows, Administrator, required and optional commands, built-in
 #                   modules and System32 programs. Each item is Ok, Info, Warn or Block
 #                   and carries an Action line in plain words.
+#               Get-ToolkitElevationState - admin awareness (1.1.0): elevated or not,
+#                   SYSTEM, whether this user can elevate (member of Administrators with
+#                   a filtered token) and what to do about it.
 #               Get-ToolkitPowerShell7Status - is PowerShell 7 installed where the
 #                   launcher looks for it, is that version still supported, and can it
 #                   be installed safely on this PC (and how).
 #               Write-ToolkitDependencyReport - prints the result: blockers, warnings
 #                   and advice (every Ok line too with -ShowAll).
+#             -Admin None | Recommended | Required (1.1.0) says how much the tool needs
+#             Administrator: Required blocks, Recommended warns and lists what is skipped
+#             (-AdminOnlyChecks), None says nothing. The old -RequireAdmin $true still
+#             works and means -Admin Required.
 #             Read-only. Nothing is installed or changed.
 # Source    : Written for all six tools in Powershell-sub-components- 1.6.0.
 #             PowerShell facts from Microsoft Learn: "Install PowerShell 7 on Windows",
@@ -55,6 +62,24 @@ function Get-ToolkitDepOsFacts {
     if ($f.Build -eq 0) { try { $f.Build = [Environment]::OSVersion.Version.Build } catch {} }
     if ([string]::IsNullOrEmpty($f.Architecture)) { $f.Architecture = [string]$env:PROCESSOR_ARCHITECTURE }
     return [PSCustomObject]$f
+}
+
+function Get-ToolkitElevationState {
+    $r = [ordered]@{ IsAdmin = $false; IsSystem = $false; CanElevate = $false; Identity = ''; Advice = '' }
+    try {
+        $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $r.Identity = $id.Name
+        $r.IsSystem = ($id.User.Value -eq 'S-1-5-18')
+        $r.IsAdmin = ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+        if (-not $r.IsAdmin) {
+            # A filtered (UAC) token still lists the Administrators group, marked deny-only.
+            $r.CanElevate = (@($id.Groups | Where-Object { $_.Value -eq 'S-1-5-32-544' }).Count -gt 0)
+        }
+    } catch {}
+    if ($r.IsAdmin) { $r.Advice = 'Running as Administrator.' }
+    elseif ($r.CanElevate) { $r.Advice = 'Not elevated. Right-click the .cmd file and choose Run as administrator, or answer Y to the elevation prompt.' }
+    else { $r.Advice = 'Not elevated, and this account is not an administrator. Sign in as an administrator, or ask one to run the tool.' }
+    return [PSCustomObject]$r
 }
 
 function Get-ToolkitPowerShell7Status {
@@ -120,6 +145,9 @@ function Test-ToolkitDependencies {
         [version]$MinimumPSVersion = '5.1',
         [bool]$AllowServerCore = $true,
         [bool]$RequireAdmin = $false,
+        [ValidateSet('None', 'Recommended', 'Required')]
+        [string]$Admin = 'None',
+        [string[]]$AdminOnlyChecks = @(),
         [bool]$Require64BitProcess = $false,
         [string[]]$Commands = @(),
         [string[]]$OptionalCommands = @(),
@@ -175,10 +203,16 @@ function Test-ToolkitDependencies {
         & $add '64-bit PowerShell' $st 'This is 32-bit PowerShell on 64-bit Windows; some modules (BitLocker, Storage, Appx) and System32 programs are not visible.' 'Start the tool from its .cmd file, which opens 64-bit PowerShell, or run %SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe.'
     }
 
-    if ($RequireAdmin) {
-        $isAdmin = $false
-        try { $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) } catch {}
-        if (-not $isAdmin) { & $add 'Administrator' 'Block' 'The session is not elevated.' 'Right-click the .cmd file and choose Run as administrator.' }
+    if ($RequireAdmin) { $Admin = 'Required' }
+    $elev = Get-ToolkitElevationState
+    if ($Admin -ne 'None' -and -not $elev.IsAdmin) {
+        if ($Admin -eq 'Required') {
+            & $add 'Administrator' 'Block' 'The session is not elevated.' $elev.Advice
+        } else {
+            $skipped = ''
+            if (@($AdminOnlyChecks).Count -gt 0) { $skipped = ' Skipped without it: ' + (@($AdminOnlyChecks) -join ', ') + '.' }
+            & $add 'Administrator' 'Warn' ('Not elevated, so the results are partial.' + $skipped) $elev.Advice
+        }
     }
 
     foreach ($c in @($Commands)) {
@@ -219,7 +253,7 @@ function Test-ToolkitDependencies {
     $warned = @($items | Where-Object { $_.Status -eq 'Warn' }).Count
     return [PSCustomObject]@{
         ToolName = $ToolName; Ok = ($blocked -eq 0); Blocked = $blocked; Warnings = $warned
-        Items = $items.ToArray(); Os = $os; PowerShell7 = $ps7
+        Items = $items.ToArray(); Os = $os; PowerShell7 = $ps7; Elevation = $elev
     }
 }
 

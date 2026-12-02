@@ -1,5 +1,5 @@
 # Component : tools/Test-ToolkitComponents.ps1
-# Version   : 1.4.0
+# Version   : 1.5.0
 # Requires  : Windows PowerShell 5.1 (32-bit or 64-bit) or PowerShell 7.x, Windows
 # Purpose   : Windows-side behaviour tests for the shared components in this
 #             repository. Read-only: nothing is changed on the runner except
@@ -325,6 +325,52 @@ if ($PSVersionTable.PSEdition -eq 'Core') { Assert-True ($p7.Installed) 'Get-Too
 $old = Get-ToolkitPowerShell7Status -Now ([datetime]'2030-01-01')
 if ($old.Installed) { Assert-True ($old.Supported -eq $false -and $old.Status -eq 'Warn') 'an installed release past its end of support warns' }
 Write-ToolkitDependencyReport -Result $dep2
+
+# --- Toolkit-Log 1.1.0: script-folder-only, verbose, never on screen ---
+$logRoot = Join-Path $env:TEMP ('toolkit-log-' + [guid]::NewGuid().ToString('N'))
+[void](New-Item -ItemType Directory -Path $logRoot)
+$env:TOOLKIT_NO_LOG = '0'
+$lp = Initialize-ToolkitLog -PreferredDir $logRoot -Prefix 'LogTest' -FallbackFolderName 'ignored'
+Assert-True (($lp -ne '') -and ($lp -like (Join-Path $logRoot 'logs\*'))) ('Toolkit-Log writes only to <script folder>\logs (' + $lp + ')')
+Write-ToolkitTrace 'TEST' 'trace line'
+Write-ToolkitDebugOnly 'debug line'
+try { throw 'log test error' } catch { Write-ToolkitError $_ 'ctx' }
+$null = Invoke-ToolkitNativeCommand -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -Arguments @('/c', 'exit 0')
+Stop-ToolkitLog -ExitCode 0
+$logText = [System.IO.File]::ReadAllText($lp)
+Assert-True (($logText -match '\[ENV\] PowerShell') -and ($logText -match '\[ENV\] Elevated') -and ($logText -match '\[ENV\] Windows')) 'the log starts with an environment snapshot'
+Assert-True (($logText -match '\[TRACE\] \+\d+ms TEST trace line') -and ($logText -match '\[DEBUG\] debug line') -and ($logText -match '\[ERROR\] ctx')) 'trace, debug and error lines are written'
+Assert-True ($logText -match '\[TRACE\] \+\d+ms CMD .*cmd\.exe') 'Invoke-ToolkitNativeCommand traces the command, exit code and duration'
+Assert-True ($logText -match 'Session End \| ExitCode=0') 'Stop-ToolkitLog writes the exit code and duration'
+Assert-True (@(Get-ChildItem -LiteralPath $env:PUBLIC -Filter 'ignored*' -ErrorAction SilentlyContinue).Count -eq 0) 'no log is written to %PUBLIC% or %TEMP% any more'
+for ($i = 0; $i -lt 24; $i++) {
+    $stamp = (Get-Date).AddMinutes(-60 - $i).ToString('yyyyMMdd_HHmmss')
+    $f = Join-Path (Join-Path $logRoot 'logs') ('LogTest_Debug_OLD_' + $stamp + '.log')
+    [System.IO.File]::WriteAllText($f, 'old')
+    (Get-Item -LiteralPath $f).LastWriteTime = (Get-Date).AddMinutes(-60 - $i)
+}
+$null = Initialize-ToolkitLog -PreferredDir $logRoot -Prefix 'LogTest'
+Stop-ToolkitLog -ExitCode 0
+Assert-True (@(Get-ChildItem -LiteralPath (Join-Path $logRoot 'logs') -Filter 'LogTest_Debug_*.log').Count -le 20) 'only the newest 20 debug logs are kept'
+try { [System.IO.Directory]::Delete($logRoot, $true) } catch {}
+
+# --- Toolkit-DependencyCheck 1.1.0: admin awareness ---
+$el = Get-ToolkitElevationState
+Assert-True (($el.IsAdmin -is [bool]) -and (-not [string]::IsNullOrEmpty($el.Advice))) ('Get-ToolkitElevationState: admin=' + $el.IsAdmin + ' canElevate=' + $el.CanElevate)
+$da = Test-ToolkitDependencies -ToolName 'Admin test' -Admin Recommended -AdminOnlyChecks @('check A', 'check B') -IncludePowerShell7Advice $false
+$ai = @($da.Items | Where-Object { $_.Name -eq 'Administrator' })
+if ($el.IsAdmin) { Assert-True ($ai.Count -eq 0) 'Admin Recommended adds nothing when elevated' }
+else { Assert-True (($ai.Count -eq 1) -and ($ai[0].Status -eq 'Warn') -and ($ai[0].Detail -match 'check A, check B') -and $da.Ok) 'Admin Recommended warns, lists what is skipped and still passes' }
+$dr = Test-ToolkitDependencies -ToolName 'Admin test' -Admin Required -IncludePowerShell7Advice $false
+if ($el.IsAdmin) { Assert-True $dr.Ok 'Admin Required passes when elevated' } else { Assert-True ((-not $dr.Ok) -and ($dr.Items | Where-Object { $_.Name -eq 'Administrator' -and $_.Status -eq 'Block' })) 'Admin Required blocks when not elevated' }
+
+# --- manifest: every component is described ---
+$mf = Join-Path $RepoRoot 'components\manifest.json'
+if (Test-Path -LiteralPath $mf) {
+    $mc = @((Get-Content -LiteralPath $mf -Raw | ConvertFrom-Json).components)
+    $files = @(Get-ChildItem -LiteralPath $comp -Recurse -Filter 'Toolkit-*.ps1')
+    Assert-True ($mc.Count -eq $files.Count) ('components\manifest.json lists all ' + $files.Count + ' components')
+}
 
 Microsoft.PowerShell.Utility\Write-Host ''
 if ($script:Failures -gt 0) {

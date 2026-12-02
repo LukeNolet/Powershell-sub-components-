@@ -190,3 +190,12 @@ still not built: enrollment records stay in the Intune tool for now.
 | `io/Toolkit-ReportFiles.ps1` | Write text, CSV, JSON and simple HTML reports as ASCII-safe UTF-8, one file layout per run | Intune `Write-ImdTextFile` / `Write-ImdCsvFile` / `ConvertTo-ImdJson` / HTML, Event Viewer report files |
 | `system/Toolkit-RegistryChangeRecord.ps1` | Make a registry change with a marker that records the old value, and undo it later (also after a failure) | Audit Mode Store lock (`Set-StoreAutoDownloadLock` / marker), Secure Boot `AvailableUpdates` staging |
 | `core/Toolkit-ModuleHost.ps1` | Run a list of module `Checks` entries inside one session with a menu and `/Run:` switch | The all-in-one script and Event Viewer hosting Intune; build only when one of them is started |
+
+## Fast build and compatibility (1.9.0)
+
+New scripts start from `node tools/assemble-tool.mjs new ...` and grow with `add`;
+`components/manifest.json` (generated from headers and `components/compat.json`) is the
+catalogue the tool reads, so dependencies, PowerShell and Windows ranges and the
+Administrator need are never copied by hand. Every component declares a compatibility
+range; a component that does not fit a tool's range is a reason for a separate edition
+(see the README) or a warning from the dependency check, never a silent skip.

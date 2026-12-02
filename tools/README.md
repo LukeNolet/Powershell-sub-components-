@@ -94,9 +94,21 @@ prompt path itself cannot be exercised in CI; it is covered by the static checks
 3. Every tracked `.ps1` / `.psm1` parses with no errors.
 4. `smokeRun` entries return their expected exit code.
 
+## Test-ToolkitSyntax.ps1 (vendored, 1.9.0)
+
+Parses every tracked `.ps1` and the payload of every `.cmd` and fails on parse errors and
+on PowerShell 7-only syntax (ternary, `&&`/`||` chains, `??`, `?.`, `-Parallel`, `clean`),
+which Windows PowerShell 5.1 cannot run. Run under PowerShell 7: `pwsh -NoProfile -File tools/Test-ToolkitSyntax.ps1`.
+
+## build-manifest.mjs and assemble-tool.mjs (this repository only, 1.9.0)
+
+`build-manifest.mjs` writes `components/manifest.json` from the component headers and
+`components/compat.json` (`--check` fails CI when stale). `assemble-tool.mjs` has `list`,
+`add` and `new`; see the main README, "Building a new script from components".
+
 ## Test-ToolkitComponents.ps1 (this repository only)
 
 Behaviour tests for `components/` under PowerShell 5.1 64-bit, 5.1 32-bit and 7:
 typed confirmation in non-interactive mode, free-memory check, the process runner with
 carriage-return progress in the OEM code page and in UTF-16 (like `sfc.exe`), the
-heartbeat shutdown, and the existing Secure Boot and native-command helpers. Read-only.
+heartbeat shutdown, and the existing Secure Boot and native-command helpers. Read-only. 1.5.0 adds tests for the log (script folder only, rotation, trace and error lines), the dependency check admin modes and the manifest.
