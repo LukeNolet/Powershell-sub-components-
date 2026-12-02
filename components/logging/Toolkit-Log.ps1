@@ -49,12 +49,13 @@ function Add-ToolkitLogLine {
 }
 
 function Remove-ToolkitOldLogs {
+    # Runs before the new log exists: keep one fewer so the total after this run is the limit.
     param([string]$Dir, [string]$Prefix)
     try {
         foreach ($kind in @('_Debug_', '_Transcript_')) {
             $files = @(Get-ChildItem -LiteralPath $Dir -Filter ($Prefix + $kind + '*.log') -File -ErrorAction Stop | Sort-Object LastWriteTime -Descending)
-            if ($files.Count -gt $script:ToolkitLogKeepRuns) {
-                foreach ($f in @($files | Select-Object -Skip $script:ToolkitLogKeepRuns)) {
+            if ($files.Count -gt ($script:ToolkitLogKeepRuns - 1)) {
+                foreach ($f in @($files | Select-Object -Skip ($script:ToolkitLogKeepRuns - 1))) {
                     try { [System.IO.File]::Delete($f.FullName) } catch {}
                 }
             }
