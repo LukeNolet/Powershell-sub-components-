@@ -4,6 +4,18 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.11.0] - 2026-12-02
+
+### Added
+- `system/Toolkit-TestEnvironment.ps1` 1.0.0: `Get-ToolkitTestEnvironment` returns `VM` (Hyper-V guest
+  signature) or `HOST` (anything else; unreadable counts as HOST).
+  Read-only, no admin, no machine, user or VM names read or stored. The header tells AI agents to run it before
+  testing a script and to follow their project's testing rule, which is kept outside this repository.
+  Why a new component: every tool and every test run needs the same safe answer, and it must not be
+  re-implemented per tool.
+- `components/compat.json`, `components/manifest.json`, README catalogue, "Test environment check" section and
+  Sources updated; `tools/Test-ToolkitComponents.ps1` tests the live result.
+
 ## [1.10.0] - 2026-12-02
 
 ### Added

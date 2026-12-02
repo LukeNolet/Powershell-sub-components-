@@ -15,10 +15,12 @@ Read-only facts about the PC that tools check before they start real work.
 | `Toolkit-ScheduledTaskState.ps1` | 1.0.0 | `Get-ToolkitScheduledTaskState -TaskPath`: every task under a folder with state, last and next run, last result (and its hex form), the program it runs and whether that program exists, and the account. Nothing is started, changed or removed. |
 | `Toolkit-ServiceState.ps1` | 1.0.0 | `Get-ToolkitServiceState -Name -ExpectedRunning`: start mode, state, exit codes, dependencies, trigger-start, and an assessment (Running, Disabled, StoppedButExpectedRunning, StoppedNormal, Stopped, Missing). A stopped manual or trigger-start service is normal. |
 | `Toolkit-TimeSync.ps1` | 1.0.0 | `Get-ToolkitTimeSync`: local and UTC time, time source, last sync and status from `w32tm /query /status`. Sign-in and certificate checks fail when the clock is wrong. Never resyncs or changes the time settings. |
+| `Toolkit-TestEnvironment.ps1` | 1.0.0 | Is this a virtual test machine or a real PC? `Get-ToolkitTestEnvironment` returns `VM` (the machine reports the Hyper-V guest signature) or `HOST` (anything else, including unreadable). Read-only, no admin, no names read or stored. Header note tells AI agents to run it before testing a script and follow their project's testing rule. |
 | `Toolkit-TpmStatus.ps1` | 1.0.0 | `Get-ToolkitTpmStatus`: present, ready, enabled, activated, spec and manufacturer version, from `Win32_Tpm` and `Get-Tpm`. Read-only; the TPM is never cleared or changed. |
 
 ## Changes
 
+- 1.11.0: TestEnvironment added (host or virtual test machine check).
 - 1.10.0: LocalAiStack added (from the Event Viewer tool).
 - 1.7.0: WindowsEdition added (from the Intune MDM diagnostic tool).
 - 1.4.0: ComponentHealth, ScheduledTaskState, ServiceState, TimeSync and TpmStatus added (from the Intune MDM diagnostic tool).

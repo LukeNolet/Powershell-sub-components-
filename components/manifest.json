@@ -1278,6 +1278,33 @@
       "notes": "Console guards; no effect when output is redirected."
     },
     {
+      "name": "Toolkit-TestEnvironment",
+      "path": "components/system/Toolkit-TestEnvironment.ps1",
+      "group": "system",
+      "version": "1.0.0",
+      "purpose": "Get-ToolkitTestEnvironment returns the string VM or HOST. VM = the machine reports the Hyper-V guest signature (manufacturer \"Microsoft Corporation\", model \"Vir",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitTestEnvironment"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": "Reads Win32_ComputerSystem only. A machine that cannot be read is reported as HOST (fail safe)."
+    },
+    {
       "name": "Toolkit-TimedChoice",
       "path": "components/console/Toolkit-TimedChoice.ps1",
       "group": "console",
