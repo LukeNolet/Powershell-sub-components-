@@ -364,6 +364,10 @@ else { Assert-True (($ai.Count -eq 1) -and ($ai[0].Status -eq 'Warn') -and ($ai[
 $dr = Test-ToolkitDependencies -ToolName 'Admin test' -Admin Required -IncludePowerShell7Advice $false
 if ($el.IsAdmin) { Assert-True $dr.Ok 'Admin Required passes when elevated' } else { Assert-True ((-not $dr.Ok) -and ($dr.Items | Where-Object { $_.Name -eq 'Administrator' -and $_.Status -eq 'Block' })) 'Admin Required blocks when not elevated' }
 
+# --- Toolkit-TestEnvironment ---
+$te = Get-ToolkitTestEnvironment
+Assert-True (($te -eq 'VM') -or ($te -eq 'HOST')) ('Get-ToolkitTestEnvironment: ' + $te)
+
 # --- Toolkit-LocalAiStack ---
 $gb = @(Get-ToolkitGpuBugcheckInfo -Text 'The bugcheck was: 0x00000117 (0x1). Also 0x142 and 0x1412.')
 Assert-True (($gb.Count -eq 2) -and ($gb[0].Code -eq '0x117') -and ($gb[1].Code -eq '0x142')) 'Get-ToolkitGpuBugcheckInfo finds 0x117 and 0x142, not 0x1412'

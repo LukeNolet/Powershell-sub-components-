@@ -98,6 +98,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `system/Toolkit-ScheduledTaskState.ps1` | 1.0.0 | `Get-ToolkitScheduledTaskState` | SafeHelpers, HResult |
 | `system/Toolkit-ServiceState.ps1` | 1.0.0 | `Get-ToolkitServiceState` | BoundedCommand |
 | `system/Toolkit-TimeSync.ps1` | 1.0.0 | `Get-ToolkitTimeSync` | BoundedCommand |
+| `system/Toolkit-TestEnvironment.ps1` | 1.0.0 | `Get-ToolkitTestEnvironment` | none |
 | `system/Toolkit-TpmStatus.ps1` | 1.0.0 | `Get-ToolkitTpmStatus` | SafeHelpers |
 | `system/Toolkit-UpdateHistory.ps1` | 1.0.1 | `Get-ToolkitUpdateTimeline`, `Get-ToolkitUpdateKind` | SafeHelpers |
 | `system/Toolkit-WindowsEdition.ps1` | 1.0.0 | `Get-ToolkitWindowsEdition` | SafeHelpers |
@@ -595,8 +596,19 @@ with `wevtutil gl` and skips the ones this PC does not have.
 `Get-ToolkitGpuBugcheckInfo -Text` finds the GPU stop codes 0x116, 0x117, 0x141 and 0x142
 in a bugcheck message.
 
+### Test environment check
+
+`system/Toolkit-TestEnvironment.ps1`: `Get-ToolkitTestEnvironment` returns the string `VM` when
+Win32_ComputerSystem reports manufacturer `Microsoft Corporation` and model `Virtual Machine`
+(the Hyper-V guest signature), otherwise `HOST`. A machine that cannot be read is `HOST` (fail
+safe). It is read-only, needs no Administrator rights and reads, stores and returns no machine,
+user or VM name. The testing rule (what to do on VM and on HOST) is not kept in this public
+repository: the file header tells AI agents to run the check before every test and to follow the
+rule their project keeps. Other hypervisors are reported as HOST on purpose.
+
 ## Sources
 
+- [Win32_ComputerSystem class](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-computersystem) - Microsoft Learn: `Manufacturer` and `Model`, read by `system/Toolkit-TestEnvironment.ps1`.
 - [Win32_OperatingSystem class](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-operatingsystem) - Microsoft Learn: `FreePhysicalMemory`, `FreeVirtualMemory` (kilobytes) for the memory check.
 - [Windows 11 requirements](https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements) - Microsoft Learn: 4 GB minimum installed memory.
 - [Win32_Battery class](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-battery) - Microsoft Learn: `BatteryStatus` values 1 to 11 for the power-source check.
