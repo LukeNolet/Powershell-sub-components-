@@ -21,7 +21,7 @@ Microsoft Graph requests, and report sanitizing and evidence packaging. Everythi
 on Windows PowerShell 5.1 (32-bit and 64-bit) and PowerShell 7, and is checked on every
 pull request on GitHub's Windows runners.
 
-AI assistants: read [`GEMINI.md`](GEMINI.md) first. Which tool helper maps to which
+Which tool helper maps to which
 component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md). How tools are split into shared
 components, tool modules and launchers, so a later host (Event Viewer running the Intune
 diagnostics) or an all-in-one script can reuse them, the per-tool audit, fit warnings
