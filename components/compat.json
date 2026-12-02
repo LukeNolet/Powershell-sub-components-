@@ -24,6 +24,7 @@
     "Toolkit-ExecutionContext": { "admin": "none", "notes": "Reports the context; it does not need any particular one." },
     "Toolkit-LocalAdmins": { "admin": "none", "notes": "Reads the Administrators group by SID with an ADSI fallback." },
     "Toolkit-GraphRequest": { "notes": "Needs the Microsoft.Graph.Authentication module at run time." },
+    "Toolkit-LocalAiStack": { "admin": "none", "notes": "Every row says what it needs. WSL, Docker and .wslconfig are per-user state (SYSTEM gets needs-user); a Docker engine that refuses a non-admin user reads needs-admin. nvidia-smi and the GraphicsDrivers registry values need no rights." },
     "Toolkit-ScrollbackReplay": { "notes": "Needs a console that supports virtual terminal sequences (Windows 10 1607 or later)." },
     "Toolkit-SessionGuards": { "notes": "Console guards; no effect when output is redirected." }
   }
