@@ -79,6 +79,7 @@ silently dropped.
 | `/NonInteractive` | No prompts or pauses; abort with exit 1 instead of asking for UAC | `TOOLKIT_NONINTERACTIVE=1` |
 | `/NoWT` | Do not reopen in Windows Terminal | `TOOLKIT_SKIP_WT_PROMPT=1` |
 | `/NoLog` | Do not write a log file | `TOOLKIT_NO_LOG=1` |
+| `/AllowPreview` | Use PowerShell 7 **preview** (pre-release) without asking, when no stable PowerShell 7 exists | `TOOLKIT_ALLOW_PREVIEW=1` |
 | `/AllowScroll` | Keep normal scrollback during the run | `TOOLKIT_ALLOW_SCROLL=1` |
 | `/?`, `/Help` | Print usage and exit 0 | |
 
