@@ -34,8 +34,15 @@ PowerShell, but these helpers give the right answer either way.
 | --- | --- | --- | --- |
 | `Toolkit-DependencyCheck.ps1` | 1.0.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | The start-of-run check every tool runs: Windows build range (and which edition to use outside it), Server Core, PowerShell version and edition, language mode, 32-bit PowerShell on 64-bit Windows, Administrator, required and optional commands, modules and System32 programs. Each item is Ok, Info, Warn or Block with an action in plain words. Also says whether PowerShell 7 is installed, still supported, and whether and how it can be installed safely. No dependencies, so it can run before anything else. |
 
+## Added in 1.8.0
+
+| File | Version | Functions | In short |
+| --- | --- | --- | --- |
+| `Toolkit-RunAsUser.ps1` | 1.0.0 | `Get-ToolkitSignedInUser`, `Invoke-ToolkitAsSignedInUser`, `Invoke-ToolkitCommandInContext`, `ConvertTo-ToolkitCmdWrappedCommandLine`, `ConvertFrom-ToolkitCapturedBytes` | Runs one chosen command (an `.exe` or a short PowerShell script) as the signed-in user, **not elevated**, from an elevated or SYSTEM script, and returns `Status`, `Output`, `ErrorText`, `ExitCode`, `TimedOut`, the method used and every method tried. SYSTEM uses the session's user token (`WTSQueryUserToken`), an elevated admin uses Explorer's token, both fall back to a one-off scheduled task; a non-elevated caller runs it directly. Time limit through a job object, temp files only the user may write and that are always removed, `NoSignedInUser` instead of an error when nobody is signed in. Opt in per command with `Invoke-ToolkitCommandInContext -RunAs SignedInUser`. Full description: [`README.md`](../../README.md#run-a-command-as-the-signed-in-user-not-elevated-180). |
+
 ## Changes
 
+- 1.8.0: RunAsUser added (asked for by the owner; first consumer the Intune MDM diagnostic tool).
 - 1.6.0: DependencyCheck added (asked for by the owner for all six tools).
 
 - 1.4.0: BoundedCommand, HResult, RegistryTree and ExecutionContext added (from the Intune MDM diagnostic tool).

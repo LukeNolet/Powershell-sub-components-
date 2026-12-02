@@ -567,13 +567,40 @@ function New-ToolkitRunAsUserWorkFolder {
 function Remove-ToolkitRunAsUserWorkFolder {
     param($Work)
     if ($null -eq $Work -or [string]::IsNullOrEmpty([string]$Work.Path)) { return $true }
-    $ok = $true
-    foreach ($f in @($Work.OutFile, $Work.ErrFile, $Work.ScriptFile)) {
-        if ([string]::IsNullOrEmpty([string]$f)) { continue }
-        try { if ([System.IO.File]::Exists($f)) { [System.IO.File]::Delete($f) } } catch { $ok = $false }
+    # A program stopped at the time limit can hold the output file for a moment,
+    # so try for up to 10 seconds.
+    for ($attempt = 0; $attempt -lt 20; $attempt++) {
+        $ok = $true
+        foreach ($f in @($Work.OutFile, $Work.ErrFile, $Work.ScriptFile)) {
+            if ([string]::IsNullOrEmpty([string]$f)) { continue }
+            try { if ([System.IO.File]::Exists($f)) { [System.IO.File]::Delete($f) } } catch { $ok = $false }
+        }
+        try { if ([System.IO.Directory]::Exists($Work.Path)) { [System.IO.Directory]::Delete($Work.Path, $false) } } catch { $ok = $false }
+        if ($ok) { return $true }
+        Start-Sleep -Milliseconds 500
     }
-    try { if ([System.IO.Directory]::Exists($Work.Path)) { [System.IO.Directory]::Delete($Work.Path, $false) } } catch { $ok = $false }
-    return $ok
+    return $false
+}
+
+# Stops the cmd.exe whose command line names this run's work folder, and every
+# process below it. Used after a scheduled task is stopped at the time limit.
+function Stop-ToolkitRunAsUserProcessTree {
+    param([Parameter(Mandatory = $true)][string]$Marker)
+    try {
+        $all = @(Get-CimInstance -ClassName Win32_Process -ErrorAction Stop | Select-Object ProcessId, ParentProcessId, CommandLine)
+        $kill = New-Object System.Collections.Generic.List[int]
+        foreach ($p in $all) {
+            $cl = [string]$p.CommandLine
+            if ($cl.IndexOf($Marker, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { $kill.Add([int]$p.ProcessId) }
+        }
+        $i = 0
+        while ($i -lt $kill.Count) {
+            $parent = $kill[$i]
+            foreach ($p in $all) { if ([int]$p.ParentProcessId -eq $parent -and -not $kill.Contains([int]$p.ProcessId)) { $kill.Add([int]$p.ProcessId) } }
+            $i++
+        }
+        for ($j = $kill.Count - 1; $j -ge 0; $j--) { try { Stop-Process -Id $kill[$j] -Force -ErrorAction Stop } catch {} }
+    } catch {}
 }
 
 function Read-ToolkitRunAsUserFile {
@@ -787,17 +814,21 @@ function Invoke-ToolkitAsSignedInUser {
             if (-not $cl.Ok) { $res.Reason = $cl.Error; $cl = $null }
         }
         if ($null -ne $cl) {
+            # CreateProcessAsUserW resolves the path in this process (Sysnative when
+            # 32-bit); CreateProcessWithTokenW is carried out by the 64-bit Secondary
+            # Logon service, where Sysnative does not exist.
             $cmdLine = '"' + (Join-Path $sysForUs 'cmd.exe') + '" ' + $cl.CmdArguments
+            $cmdLineService = '"' + (Join-Path $sys 'cmd.exe') + '" ' + $cl.CmdArguments
             foreach ($m in $plan) {
                 if ($m -eq 'UserToken' -or $m -eq 'ShellToken') {
                     if ($m -eq 'UserToken' -and -not $caller.IsSystem) { $tried.Add('UserToken: skipped, needs SYSTEM'); continue }
                     if ($m -eq 'ShellToken' -and (-not $caller.IsElevated -or $caller.IsSystem)) { $tried.Add('ShellToken: skipped, needs an elevated (non-SYSTEM) session'); continue }
                     # CreateProcessWithTokenW takes at most 1024 characters.
-                    if ($m -eq 'ShellToken' -and $cmdLine.Length -gt 1023) { $tried.Add('ShellToken: skipped, command line longer than 1024 characters'); continue }
+                    if ($m -eq 'ShellToken' -and $cmdLineService.Length -gt 1023) { $tried.Add('ShellToken: skipped, command line longer than 1024 characters'); continue }
                     if (-not (Initialize-ToolkitRunAsUserNative)) { $tried.Add($m + ': native helper not available (' + $script:ToolkitRunAsUserNativeError + ')'); continue }
                     $ms = [int]$TimeoutSeconds * 1000
                     if ($m -eq 'UserToken') { $n = [ToolkitRunAsUserNative]::RunAsSessionUser($who.SessionId, $cmdLine, $WorkingDirectory, $ms) }
-                    else { $n = [ToolkitRunAsUserNative]::RunAsShellUser($cmdLine, $WorkingDirectory, $ms) }
+                    else { $n = [ToolkitRunAsUserNative]::RunAsShellUser($cmdLineService, $WorkingDirectory, $ms) }
                     if (-not $n.Started) {
                         $why = [string]$n.FailedStep
                         if ($n.Win32Error -ne 0) { $why = $why + ' error ' + $n.Win32Error + ' (' + (New-Object System.ComponentModel.Win32Exception($n.Win32Error)).Message + ')' }
@@ -819,6 +850,8 @@ function Invoke-ToolkitAsSignedInUser {
                 }
                 if ($m -eq 'ScheduledTask') {
                     $st = Invoke-ToolkitRunAsUserScheduledTask -Account $who.Account -CmdPath (Join-Path $sys 'cmd.exe') -CmdArguments $cl.CmdArguments -WorkingDirectory $WorkingDirectory -TimeoutSeconds $TimeoutSeconds
+                    # Stopping a task ends cmd.exe but not always the program it started.
+                    if ($st.TimedOut) { Stop-ToolkitRunAsUserProcessTree -Marker $work.Path }
                     if (-not $st.TaskDeleted) { $notes.Add('The one-off scheduled task could not be deleted.'); $res.CleanupComplete = $false }
                     if (-not $st.Started) { $tried.Add('ScheduledTask: failed, ' + $st.Error); continue }
                     $tried.Add('ScheduledTask: ran')

@@ -225,6 +225,13 @@ if ($ru.Status -eq 'Completed') {
     Assert-True ($rs.Status -eq 'Completed' -and $rs.ExitCode -eq 5 -and (@($rs.Output) -contains 'ps:5')) ('script as the signed-in user: ' + $rs.Status + ' exit=' + $rs.ExitCode + ' out=' + (@($rs.Output) -join ' ') + ' ' + $rs.Reason)
     $rt = Invoke-ToolkitAsSignedInUser -FilePath 'ping.exe' -Arguments @('-n', '30', '127.0.0.1') -TimeoutSeconds 3
     Assert-True ($rt.Status -eq 'TimedOut' -and $rt.DurationSeconds -lt 20) ('time limit stops the command (' + $rt.Status + ', ' + $rt.DurationSeconds + ' s)')
+    Assert-True ($rt.CleanupComplete) ('temp files removed after the time limit ' + $rt.Reason)
+    $rf = Invoke-ToolkitAsSignedInUser -FilePath 'whoami.exe' -Method ScheduledTask -TimeoutSeconds 60
+    Assert-True ($rf.Status -eq 'Completed' -and @($rf.Output).Count -ge 1 -and $rf.CleanupComplete) ('forced ScheduledTask method: ' + $rf.Status + ' ' + (@($rf.MethodsTried) -join ' | ') + ' ' + $rf.Reason)
+    $rn = Invoke-ToolkitAsSignedInUser -FilePath 'whoami.exe' -RequireNonElevated -TimeoutSeconds 30
+    if ($rn.TokenElevated -eq $true) { Assert-True ($rn.Status -eq 'Refused' -and @($rn.Output).Count -eq 0) '-RequireNonElevated refuses an elevated user token' }
+    $tasks = @(Get-ScheduledTask -TaskPath '\' -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like 'Toolkit-RunAsUser-*' })
+    Assert-True ($tasks.Count -eq 0) ('no one-off scheduled tasks left (' + $tasks.Count + ')')
 }
 $left = @(Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath()) -Filter 'TkRunAsUser-*' -ErrorAction SilentlyContinue)
 Assert-True ($left.Count -eq 0) ('no RunAsUser temp folders left (' + $left.Count + ')')

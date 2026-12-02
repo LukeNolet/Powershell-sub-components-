@@ -49,6 +49,7 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | `system/Toolkit-ServiceState.ps1` | no | no | no | no | no | yes (the origin) |
 | `system/Toolkit-ScheduledTaskState.ps1` | no | no | no | no | no | yes (the origin) |
 | `apps/Toolkit-AppxState.ps1` | no | no | no | no | no | yes (the origin) |
+| `core/Toolkit-RunAsUser.ps1` | no | no | no | no | no | planned (first consumer) |
 
 ## Why 1.4.0 added eighteen components at once
 
@@ -69,6 +70,18 @@ recency labels and sanitizer (`events/Toolkit-EventRecency.ps1`, `io/Toolkit-San
 came from the same rules), and Repair Toolkit's DISM / SFC result parsing
 (`system/Toolkit-ComponentHealth.ps1`). Each adoption is its own pull request in that
 tool, with its own tests.
+
+## Why 1.8.0 added Toolkit-RunAsUser
+
+Requested for the Intune MDM Diagnostic: when it runs elevated or as SYSTEM (Intune,
+ScreenConnect), the user half of `dsregcmd /status`, WAM and token state, `HKCU` and the
+user certificate store are invisible or show the administrator's view. Any later
+diagnostic tool has the same gap (the Event Viewer build that hosts the Intune checks,
+a Windows Hello or Office sign-in diagnostic), and no existing component starts a
+process under another token, so it is a shared component rather than tool code. It is
+separate from `core/Toolkit-BoundedCommand.ps1` so tools that never need the user
+context do not carry its native helper. Each tool opts in per command with
+`Invoke-ToolkitCommandInContext -RunAs SignedInUser`.
 
 ## Local helpers that stay, and why
 

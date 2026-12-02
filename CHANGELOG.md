@@ -4,6 +4,35 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.8.0] - 2026-12-01
+
+Run a chosen command as the signed-in user, not elevated, from an elevated or SYSTEM
+tool. No existing component changed, so no tool has to re-sync.
+
+### Added
+- `core/Toolkit-RunAsUser.ps1` 1.0.0: `Get-ToolkitSignedInUser`,
+  `Invoke-ToolkitAsSignedInUser`, `Invoke-ToolkitCommandInContext`,
+  `ConvertTo-ToolkitCmdWrappedCommandLine`, `ConvertFrom-ToolkitCapturedBytes`.
+  Methods: `UserToken` (SYSTEM: `WTSQueryUserToken` + `CreateProcessAsUserW`),
+  `ShellToken` (elevated admin: Explorer's token + `CreateProcessWithTokenW`),
+  `ScheduledTask` (one-off `InteractiveToken` / `LeastPrivilege` task, deleted again)
+  and `Direct` (caller already not elevated). Per-command opt-in, time limit through a
+  kill-on-close job object, output and exit code returned, temp files removed, clear
+  `NoSignedInUser` result when nobody is signed in, `TokenElevated` and
+  `-RequireNonElevated` for machines where the user's own token is elevated.
+- `tools/Test-ToolkitComponents.ps1`: command-line wrapper, output decoding, native
+  compile, session listing, work-folder permissions and cleanup, and (where the runner
+  has a signed-in user) `whoami`, a script with an exit code and a time-limited command
+  run as that user.
+
+### Why a new component
+Per-user state (the user half of `dsregcmd /status`, WAM / PRT, `HKCU`, user
+certificates) is invisible to SYSTEM and shows the administrator's view when elevated.
+The Intune MDM diagnostic needs it first and any later diagnostic tool will too, and no
+existing component starts a process under another token. Kept apart from
+`Toolkit-BoundedCommand.ps1` so tools that never need it do not carry the native helper.
+See [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md).
+
 ## [1.6.0] - 2026-12-01
 
 Groundwork so every tool can be split into reusable modules and later combined: an
