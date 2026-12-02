@@ -138,7 +138,7 @@ if (cmd === 'list') {
   const put = (rel, text) => { const p = path.join(tool, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, crlf(text), 'latin1'); };
 
   // Vendored tools, workflow and rules.
-  for (const f of ['check-shared-drift.mjs', 'sync-components.mjs', 'sync-launcher.mjs', 'verify-toolkit.mjs', 'Test-ToolkitLaunchers.ps1']) {
+  for (const f of ['check-shared-drift.mjs', 'sync-components.mjs', 'sync-launcher.mjs', 'verify-toolkit.mjs', 'Test-ToolkitLaunchers.ps1', 'Test-ToolkitSyntax.ps1']) {
     fs.mkdirSync(path.join(tool, 'tools'), { recursive: true });
     fs.copyFileSync(path.join(HERE, 'tools', f), path.join(tool, 'tools', f));
   }
