@@ -4,6 +4,7 @@ Read-only facts about the PC that tools check before they start real work.
 
 | File | Version | In short |
 | --- | --- | --- |
+| `Toolkit-LocalAiStack.ps1` | 1.0.0 | Read-only evidence for a local AI stack (NVIDIA, WSL 2, Docker Desktop, Ollama in a container): `Invoke-ToolkitLocalAiSnapshot` runs `nvidia-smi -q`, `wsl --version` / `--status` / `-l -v`, reads `.wslconfig`, the TDR and `HwSchMode` registry values, `docker info`, `docker ps -a`, opt-in Ollama `docker logs` and the WSL `dmesg`, each with a time limit and one status row (ok, not-installed, not-running, needs-admin, needs-user, timed-out, failed). Also the optional Hyper-V / DxgKrnl channel list and the GPU bugcheck decoder (0x116, 0x117, 0x141, 0x142). Never starts WSL, never uploads, never reads Docker config or environment variables. |
 | `Toolkit-MemoryCheck.ps1` | 1.0.1 | Warns when free memory is below what the tool needs. Never stops the tool. |
 | `Toolkit-OsInfo.ps1` | 1.1.1 | The Windows name, version (for example 25H2), build and update revision, architecture, install date and last boot. Fixes the registry still saying "Windows 10" on Windows 11. |
 | `Toolkit-PendingReboot.ps1` | 1.1.0 | Is Windows waiting for a restart from updates, servicing, a rename or a firmware device? Leftover file-rename entries are shown but do not count, because they are often permanent. |
@@ -18,6 +19,7 @@ Read-only facts about the PC that tools check before they start real work.
 
 ## Changes
 
+- 1.10.0: LocalAiStack added (from the Event Viewer tool).
 - 1.7.0: WindowsEdition added (from the Intune MDM diagnostic tool).
 - 1.4.0: ComponentHealth, ScheduledTaskState, ServiceState, TimeSync and TpmStatus added (from the Intune MDM diagnostic tool).
 - 1.3.5: OsInfo 1.1.1 reads the native architecture from the registry, so x64 PowerShell 7 on an ARM64 PC reports ARM64.

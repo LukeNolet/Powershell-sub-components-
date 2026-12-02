@@ -686,6 +686,46 @@
       "notes": "Reads the Administrators group by SID with an ADSI fallback."
     },
     {
+      "name": "Toolkit-LocalAiStack",
+      "path": "components/system/Toolkit-LocalAiStack.ps1",
+      "group": "system",
+      "version": "1.0.0",
+      "purpose": "Read-only evidence for a local AI stack (NVIDIA GPU, WSL 2, Docker Desktop, Ollama in a container). Nothing is started, stopped, changed or uploaded. Get-Toolki",
+      "dependsOn": [
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [
+        "Toolkit-BoundedCommand",
+        "Toolkit-Log"
+      ],
+      "functions": [
+        "Get-ToolkitLocalAiEventChannels",
+        "Get-ToolkitLocalAiProviderNames",
+        "Get-ToolkitGpuBugcheckInfo",
+        "Resolve-ToolkitLocalAiProgram",
+        "Test-ToolkitLocalAiPresence",
+        "ConvertTo-ToolkitLocalAiCleanLines",
+        "Get-ToolkitLocalAiContext",
+        "Invoke-ToolkitLocalAiSnapshot",
+        "Format-ToolkitLocalAiText"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": "Every row says what it needs. WSL, Docker and .wslconfig are per-user state (SYSTEM gets needs-user); a Docker engine that refuses a non-admin user reads needs-admin. nvidia-smi and the GraphicsDrivers registry values need no rights."
+    },
+    {
       "name": "Toolkit-Log",
       "path": "components/logging/Toolkit-Log.ps1",
       "group": "logging",

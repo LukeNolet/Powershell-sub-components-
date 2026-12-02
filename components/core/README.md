@@ -60,7 +60,7 @@ PowerShell, but these helpers give the right answer either way.
 
 Details: [`CHANGELOG.md`](../../CHANGELOG.md).
 
-1.9.3: `Toolkit-DependencyCheck` 1.3.0 verifies that PowerShell 7 and Windows Terminal are published by Microsoft (`Test-ToolkitMicrosoftPublisher`, `Get-ToolkitWindowsTerminalStatus`), and supports PowerShell preview with a warning and a fallback.
+1.10.1: `Toolkit-DependencyCheck` 1.3.0 verifies that PowerShell 7 and Windows Terminal are published by Microsoft (`Test-ToolkitMicrosoftPublisher`, `Get-ToolkitWindowsTerminalStatus`), and supports PowerShell preview with a warning and a fallback.
 
 1.9.2: `Toolkit-DependencyCheck` 1.2.0 finds PowerShell 7 from the Microsoft Store (MSIX) as well as the MSI, and reports `Source`.
 
