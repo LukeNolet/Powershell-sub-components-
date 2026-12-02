@@ -63,7 +63,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `console/Toolkit-SessionGuards.ps1` | 1.0.1 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
 | `console/Toolkit-TimedChoice.ps1` | 1.1.0 | `Read-ToolkitTimedChoice` | SafeHelpers, Activity (optional) |
 | `core/Toolkit-SafeHelpers.ps1` | 1.2.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
-| `core/Toolkit-DependencyCheck.ps1` | 1.1.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | none |
+| `core/Toolkit-DependencyCheck.ps1` | 1.2.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | none |
 | `core/Toolkit-BoundedCommand.ps1` | 1.1.0 | `Invoke-ToolkitBoundedCommand` | none |
 | `core/Toolkit-CollectionStep.ps1` | 1.0.0 | `Invoke-ToolkitCollectionStep`, `New-ToolkitCoverage`, `Get-ToolkitRightsCheck`, `Add-ToolkitCoverageNote`, `Get-ToolkitCoverageSummary`, `Format-ToolkitCoverageText` | none (takes an ExecutionContext object) |
 | `core/Toolkit-ExecutionContext.ps1` | 1.0.0 | `Get-ToolkitExecutionContext` | SafeHelpers, BoundedCommand |
@@ -420,15 +420,24 @@ if (-not $dep.Ok) { return 1 }
 | Missing `-OptionalCommands` / `-Modules` | Warn | the checks that need them are skipped |
 | PowerShell 7 | Info, or Warn when the installed version is out of support | whether it can be installed safely and the exact command (see below) |
 
-`Get-ToolkitPowerShell7Status` looks where the launcher looks
-(`%ProgramFiles%\PowerShell\7\pwsh.exe`, 64-bit Program Files). PowerShell 7 installs
+`Get-ToolkitPowerShell7Status` (1.2.0) looks everywhere PowerShell 7 can be, in the same
+order as the launcher: the MSI path (`%ProgramFiles%\PowerShell\7\pwsh.exe`, 64-bit Program
+Files), then `pwsh` on `PATH` (`Get-Command`), then the Microsoft Store / MSIX execution
+alias (`%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`), then the Store package folder
+(`%ProgramFiles%\WindowsApps\Microsoft.PowerShell_*`, only when the user may list it), then
+`Get-AppxPackage Microsoft.PowerShell`. The result's `Source` says `MSI`, `PATH` or `Store`.
+The launcher uses the same MSI, alias and package-folder order, so a Store install is found
+and used (it used to be reported as missing because only the MSI path was checked). The
+detection is read-only and needs no Administrator. PowerShell 7 installs
 side by side and never replaces Windows PowerShell 5.1, so installing it is safe; the
 tools run on either. The advice it gives:
 
 - 32-bit Windows: PowerShell 7 is published only for x64 and Arm64, so stay on 5.1.
-- Windows 10/11 and Windows Server 2025: `winget install --id Microsoft.PowerShell --source winget --installer-type wix`.
-  `--installer-type wix` asks for the MSI, which installs into Program Files where the
-  launcher finds it; since 7.6.0 winget installs the MSIX package by default.
+- Windows 10/11 and Windows Server 2025: `winget install --id Microsoft.PowerShell --source winget`.
+  Since 7.6.0 winget installs the MSIX (Store) package by default; the launcher and the check
+  find both it and the MSI. `--installer-type wix` is no longer advised: on a PC that already
+  has the Store copy it would add a second one. A Store install is updated in the Microsoft
+  Store or with `winget upgrade --id Microsoft.PowerShell`.
 - Windows Server 2022 and earlier (no winget) and Server Core: the MSI or ZIP from the
   PowerShell releases page, run as Administrator.
 - Installed 7.4 or 7.5: out of support since 10 November 2026; update to 7.6 (LTS,
@@ -558,7 +567,7 @@ pauses. A clean exit deletes the file.
 - [Get-AuthenticodeSignature](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature?view=powershell-7.6) - Microsoft Learn: file signatures in `system/Toolkit-ComponentHealth.ps1`.
 - [RSACertificateExtensions.GetRSAPrivateKey(X509Certificate2) Method](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.x509certificates.rsacertificateextensions.getrsaprivatekey?view=net-10.0) - Microsoft Learn: the private key access test in `security/Toolkit-CertificateKey.ps1`.
 - [Microsoft Graph throttling guidance](https://learn.microsoft.com/en-us/graph/throttling) - Microsoft Learn: 429 responses, `Retry-After` and back-off in `cloud/Toolkit-GraphRequest.ps1`.
-- [Install PowerShell 7 on Windows](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows) - Microsoft Learn: side-by-side install with Windows PowerShell 5.1, `%ProgramFiles%\PowerShell\7`, the winget commands (MSIX by default since 7.6.0, `--installer-type wix` for the MSI), x64 and Arm64 packages, no winget on Windows Server 2022 and earlier, used by `core/Toolkit-DependencyCheck.ps1`.
+- [Install PowerShell 7 on Windows](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows) - Microsoft Learn: side-by-side install with Windows PowerShell 5.1, `%ProgramFiles%\PowerShell\7` (MSI), the Microsoft Store / MSIX package under `WindowsApps`, the winget commands (MSIX by default since 7.6.0, `--installer-type wix` for the MSI), x64 and Arm64 packages, no winget on Windows Server 2022 and earlier, used by `core/Toolkit-DependencyCheck.ps1`.
 - [PowerShell Support Lifecycle](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-support-lifecycle) - Microsoft Learn: 7.6 LTS supported to 14 November 2028, 7.4 and 7.5 to 10 November 2026, Windows PowerShell 5.1 released with Windows 10 1607 and Windows Server 2016, used by `core/Toolkit-DependencyCheck.ps1`.
 - [Differences between Windows PowerShell 5.1 and PowerShell 7.x](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/differences-from-windows-powershell) - Microsoft Learn: cmdlets and modules missing from PowerShell 7 (`Get-WmiObject`, `*-EventLog`, LocalAccounts), why `-Commands` can block under PowerShell 7 and `/ForcePS5` is the action.
 - [Invoke-MgGraphRequest](https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.authentication/invoke-mggraphrequest?view=graph-powershell-1.0) - Microsoft Learn: the read-only GET in `cloud/Toolkit-GraphRequest.ps1`.

@@ -314,7 +314,7 @@
       "name": "Toolkit-DependencyCheck",
       "path": "components/core/Toolkit-DependencyCheck.ps1",
       "group": "core",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "purpose": "Start-of-run dependency check that tells the user what to do. Test-ToolkitDependencies",
       "dependsOn": [],
       "optionalDependsOn": [],

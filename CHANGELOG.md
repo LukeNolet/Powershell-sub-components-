@@ -4,6 +4,18 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.9.2] - 2026-12-02
+
+### Fixed
+- PowerShell 7 installed from the Microsoft Store (MSIX, under `WindowsApps`) was reported as
+  missing because the launcher and `Get-ToolkitPowerShell7Status` only checked the MSI path
+  `%ProgramFiles%\PowerShell\7\pwsh.exe`. The launcher block now tries the MSI path, the Store
+  execution alias, `where.exe` on the alias folder and the Store package folder; the check
+  (`core/Toolkit-DependencyCheck.ps1` 1.2.0) tries the MSI path, `Get-Command pwsh`, the alias, the
+  package folder and `Get-AppxPackage`, and reports `Source` (`MSI`, `PATH`, `Store`).
+- The install advice no longer adds `--installer-type wix` (that would install a second copy next
+  to a Store install); a Store install is updated through the Store or winget.
+
 ## [1.9.1] - 2026-12-02
 
 ### Fixed
