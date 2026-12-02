@@ -15,6 +15,7 @@ run, unless the tool was started with `/NoLog`.
 
 ## Changes
 
+- 1.1.1 (1.9.1): the log folder in the snapshot is read wildcard-safe.
 - 1.1.0 (1.9.0): script folder only, very verbose (environment snapshot, trace, errors), silent in the terminal, 20-run rotation.
 - 1.0.1 (1.3.5): the transcript starts with `-LiteralPath`, so a folder with `[` `]` in its name works.
 - 1.0.0: first version, from the Audit Mode tool. Details: [`CHANGELOG.md`](../../CHANGELOG.md).

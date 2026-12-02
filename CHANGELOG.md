@@ -4,6 +4,13 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.9.1] - 2026-12-02
+
+### Fixed
+- `logging/Toolkit-Log.ps1` 1.1.1: the environment snapshot reads the log folder with
+  `[System.IO.Path]::GetDirectoryName`, not `Split-Path -Parent`, so a folder with `[` `]` in its
+  name is handled (wildcard-safe) and the Event Viewer tool's source check passes.
+
 ## [1.9.0] - 2026-12-02
 
 ### Added

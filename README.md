@@ -78,7 +78,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `io/Toolkit-EvidenceFolder.ps1` | 1.0.0 | `Set-ToolkitAdminOnlyAcl`, `New-ToolkitZipFromFolder` | none |
 | `io/Toolkit-OutputDir.ps1` | 1.0.1 | `Resolve-ToolkitWritableDir` | none |
 | `io/Toolkit-Sanitize.ps1` | 1.0.0 | `New-ToolkitSanitizer`, `ConvertTo-ToolkitSanitizedText`, `Get-ToolkitSanitizerToken`, `Export-ToolkitSanitizedCopy` | none |
-| `logging/Toolkit-Log.ps1` | 1.1.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Write-ToolkitTrace`, `Write-ToolkitError`, `Get-ToolkitLogPath`, `Stop-ToolkitLog` | none |
+| `logging/Toolkit-Log.ps1` | 1.1.1 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Write-ToolkitTrace`, `Write-ToolkitError`, `Get-ToolkitLogPath`, `Stop-ToolkitLog` | none |
 | `mdm/Toolkit-CoManagement.ps1` | 1.0.0 | `Get-ToolkitCoManagementState` | SafeHelpers, ServiceState |
 | `mdm/Toolkit-IntuneAppState.ps1` | 1.0.0 | `Get-ToolkitIntuneExtensionState`, `Get-ToolkitMsiLobState` | SafeHelpers, HResult, RegistryTree, RegistrySnapshot |
 | `mdm/Toolkit-MdmPolicyState.ps1` | 1.0.0 | `Get-ToolkitMdmPolicyState` | RegistryTree |
