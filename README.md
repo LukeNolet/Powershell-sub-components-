@@ -55,14 +55,14 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | --- | --- | --- | --- |
 | `apps/Toolkit-AppxState.ps1` | 1.0.0 | `Get-ToolkitAppxPackageState` | BoundedCommand |
 | `cloud/Toolkit-GraphRequest.ps1` | 1.0.0 | `Invoke-ToolkitGraphGet`, `Get-ToolkitGraphErrorInfo` | SafeHelpers; `Microsoft.Graph.Authentication` at run time |
-| `console/Toolkit-Activity.ps1` | 1.0.3 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
+| `console/Toolkit-Activity.ps1` | 1.1.0 | `Start-ToolkitActivity`, `Set-ToolkitActivityStep`, `Write-ToolkitActivityStatus`, `Clear-ToolkitActivityStatus`, `Set-ToolkitActivityWaiting`, `Invoke-ToolkitProcessWithActivity`, `Stop-ToolkitActivity`, `Format-ToolkitDuration` | SessionGuards (optional, taskbar) |
 | `console/Toolkit-Confirm.ps1` | 1.0.1 | `Read-ToolkitTypedConfirmation` | Activity (optional) |
 | `console/Toolkit-ScrollbackReplay.ps1` | 1.1.1 | `Enter-ToolkitAltBuffer`, `Exit-ToolkitAltBuffer`, `Wait-ToolkitExitKey`, `Write-Host` proxy | none |
 | `console/Toolkit-SessionGuards.ps1` | 1.0.1 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
 | `console/Toolkit-TimedChoice.ps1` | 1.1.0 | `Read-ToolkitTimedChoice` | SafeHelpers, Activity (optional) |
-| `core/Toolkit-SafeHelpers.ps1` | 1.1.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
-| `core/Toolkit-DependencyCheck.ps1` | 1.0.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | none |
-| `core/Toolkit-BoundedCommand.ps1` | 1.0.0 | `Invoke-ToolkitBoundedCommand` | none |
+| `core/Toolkit-SafeHelpers.ps1` | 1.2.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
+| `core/Toolkit-DependencyCheck.ps1` | 1.1.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | none |
+| `core/Toolkit-BoundedCommand.ps1` | 1.1.0 | `Invoke-ToolkitBoundedCommand` | none |
 | `core/Toolkit-CollectionStep.ps1` | 1.0.0 | `Invoke-ToolkitCollectionStep`, `New-ToolkitCoverage`, `Get-ToolkitRightsCheck`, `Add-ToolkitCoverageNote`, `Get-ToolkitCoverageSummary`, `Format-ToolkitCoverageText` | none (takes an ExecutionContext object) |
 | `core/Toolkit-ExecutionContext.ps1` | 1.0.0 | `Get-ToolkitExecutionContext` | SafeHelpers, BoundedCommand |
 | `core/Toolkit-HResult.ps1` | 1.0.0 | `ConvertTo-ToolkitHResult`, `Get-ToolkitHResultsFromText`, `Get-ToolkitHResultInfo`, `Format-ToolkitHResultList` | none |
@@ -75,7 +75,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `io/Toolkit-EvidenceFolder.ps1` | 1.0.0 | `Set-ToolkitAdminOnlyAcl`, `New-ToolkitZipFromFolder` | none |
 | `io/Toolkit-OutputDir.ps1` | 1.0.1 | `Resolve-ToolkitWritableDir` | none |
 | `io/Toolkit-Sanitize.ps1` | 1.0.0 | `New-ToolkitSanitizer`, `ConvertTo-ToolkitSanitizedText`, `Get-ToolkitSanitizerToken`, `Export-ToolkitSanitizedCopy` | none |
-| `logging/Toolkit-Log.ps1` | 1.0.1 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
+| `logging/Toolkit-Log.ps1` | 1.1.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Write-ToolkitTrace`, `Write-ToolkitError`, `Get-ToolkitLogPath`, `Stop-ToolkitLog` | none |
 | `mdm/Toolkit-CoManagement.ps1` | 1.0.0 | `Get-ToolkitCoManagementState` | SafeHelpers, ServiceState |
 | `mdm/Toolkit-IntuneAppState.ps1` | 1.0.0 | `Get-ToolkitIntuneExtensionState`, `Get-ToolkitMsiLobState` | SafeHelpers, HResult, RegistryTree, RegistrySnapshot |
 | `mdm/Toolkit-MdmPolicyState.ps1` | 1.0.0 | `Get-ToolkitMdmPolicyState` | RegistryTree |
@@ -232,6 +232,65 @@ exit, then deletes its temporary `tk_proc_*` files (the launcher removes any lef
 after a day). In non-interactive runs a "still running" line is written every
 60 seconds instead of the live line. For PowerShell work without a program, call
 `Write-ToolkitActivityStatus -Text 'Reading System log' -Percent 40` inside the loop.
+
+## Logging: script folder only, very verbose, silent in the terminal (1.8.0)
+
+`Toolkit-Log.ps1` 1.1.0 writes two files per run into `logs\` next to the script, and
+nothing else is printed for them: a debug log (`<prefix>-<timestamp>.log`) and a
+PowerShell transcript. The debug log starts with an environment snapshot (Windows
+build, PowerShell edition and version, 32/64-bit, elevation, language mode, culture,
+script path, arguments) and then holds every `Write-ToolkitLog` line, `Write-ToolkitTrace
+'CATEGORY' 'message'` lines (components trace their commands, timeouts and retries
+here) and `Write-ToolkitError $_ 'context'` entries with the full exception, script
+stack and position. Only the last 20 runs per prefix are kept. When the script folder
+is not writable (a read-only share, a ZIP preview) the tool runs without a log and the
+dependency report says so; it never writes elsewhere. Components that trace check
+`Test-Path Function:\Write-ToolkitTrace`, so they still work in a tool without logging.
+Add `logs/` to each tool repository's `.gitignore`.
+
+## Admin awareness (1.8.0)
+
+`Test-ToolkitDependencies -Admin None|Recommended|Required` (and `-AdminOnlyChecks`,
+the list of checks that are skipped or partial without elevation) makes every tool say
+what elevation changes. Required blocks with "Run as administrator", Recommended warns
+and lists what will be partial, None stays silent. `Get-ToolkitElevationState` returns
+`Elevated`, `IsAdminAccount` (member of Administrators but running filtered) and
+`IsSystem`, and the result carries it as `Elevation`. The component's `admin` value in
+the manifest uses the same words plus `system` and `user`.
+
+## Building a new script from components (1.8.0)
+
+```
+node tools/assemble-tool.mjs list --admin none            # what exists, ranges, admin need
+node tools/assemble-tool.mjs add Toolkit-TimeSync Toolkit-TpmStatus --tool ../Some-Tool
+node tools/assemble-tool.mjs new --name "Windows Update Diagnostic" --prefix Wud \
+     --file Invoke-WindowsUpdateDiagnostic --dir ../Windows11-Update-Diagnostic \
+     --components Toolkit-OsInfo,Toolkit-ServiceState --admin recommended
+```
+
+`add` copies a component and everything it depends on (read from the manifest) into the
+tool and embeds them in dependency order. `new` creates a complete tool repository
+that already passes the verify checks and the launcher smoke test: launcher, entry module
+with `Invoke-<Prefix>Checks` and `Invoke-<Prefix>Tool`, log, session guards, dependency
+check, running indicator, memory check, `toolkit.json`, tests, README and CHANGELOG
+skeletons, workflow and vendored tools.
+
+### Compatibility manifest
+
+`components/compat.json` is where each component's facts are written once: PowerShell
+range, Windows build range, Administrator need, architectures and notes. `node
+tools/build-manifest.mjs` joins it with each header (version, dependencies, purpose) and
+the functions found in the file into `components/manifest.json`; CI fails when the
+manifest is out of date. `Test-ToolkitSyntax.ps1` is the matching static check: it
+fails on PowerShell 7-only syntax (ternary, `&&`, `??`, `?.`, `-Parallel`) in anything
+that must run on Windows PowerShell 5.1.
+
+## Faster terminal handover (1.8.0)
+
+The launcher looks for Windows Terminal once. When UAC is needed it opens an elevated
+`wt.exe` directly, so there is one window hop fewer; without Windows Terminal it falls
+back to an elevated `cmd.exe`. Elevation uses the same checks as before (Administrators
+group, no shell metacharacters in the path, exit code 1223 on a cancelled prompt).
 
 ## Dependency check at start (1.6.0)
 

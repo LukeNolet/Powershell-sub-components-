@@ -4,6 +4,28 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.8.0] - 2026-12-02
+
+### Added
+- `tools/assemble-tool.mjs` (`list`, `add`, `new`), `components/compat.json`,
+  generated `components/manifest.json` and `tools/build-manifest.mjs`: a script is built
+  by naming components; dependencies are added in order, and compatibility (PowerShell,
+  Windows build, Administrator need) is recorded once per component.
+- `tools/Test-ToolkitSyntax.ps1`: fails on PowerShell 7-only syntax and parse errors in
+  anything that must run on Windows PowerShell 5.1.
+- `Toolkit-DependencyCheck` 1.1.0: `-Admin None|Recommended|Required`,
+  `-AdminOnlyChecks`, `Get-ToolkitElevationState`, `Elevation` in the result.
+- `Write-ToolkitTrace`, `Write-ToolkitError`, `Get-ToolkitLogPath` in `Toolkit-Log`.
+
+### Changed
+- `Toolkit-Log` 1.1.0: logs only in `<script folder>\logs`, very verbose (environment
+  snapshot, trace, errors), nothing in the terminal, 20 runs kept per prefix.
+  `Toolkit-SafeHelpers` 1.2.0, `Toolkit-BoundedCommand` 1.1.0 and `Toolkit-Activity` 1.1.0
+  trace into it when it is present.
+- Launcher: Windows Terminal is found once and, when elevation is needed, opened
+  elevated directly (one hop fewer), with a fallback to an elevated `cmd.exe`.
+- CI: syntax lint, manifest freshness and a new-tool smoke test.
+
 ## [1.7.0] - 2026-12-01
 
 ### Added

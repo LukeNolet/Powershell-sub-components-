@@ -1,6 +1,6 @@
 # ============================================================================
 # Component : Toolkit-BoundedCommand
-# Version   : 1.0.0
+# Version   : 1.1.0
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
 # Depends on: nothing
 # Purpose   : Run a console program with a hard time limit and capture its output.
@@ -11,6 +11,8 @@
 #             commands that can hang (dsregcmd, nltest, gpresult, w32tm, sc, netsh)
 #             use this one. Output is read asynchronously, so a full pipe cannot block.
 #             A relative program name is looked up in System32 first.
+#             1.1.0: writes the command line, exit code and duration to the run log
+#             (Write-ToolkitTrace from Toolkit-Log, when present; never on screen).
 # Source    : Windows11-Intune-MDM-Diagnostic 1.0.0, renamed with the Toolkit-
 #             prefix. Written there first, moved here so later tools reuse it.
 # ============================================================================
@@ -80,6 +82,9 @@ function Invoke-ToolkitBoundedCommand {
         $sw.Stop()
         $result.DurationSeconds = [Math]::Round($sw.Elapsed.TotalSeconds, 1)
         try { $p.Dispose() } catch {}
+    }
+    if (Test-Path -LiteralPath 'Function:\Write-ToolkitTrace') {
+        Write-ToolkitTrace 'CMD' ($FilePath + ' ' + ($Arguments -join ' ') + ' => exit ' + $result.ExitCode + ', timed out=' + $result.TimedOut + ', ' + @($result.Output).Count + ' line(s), ' + $result.DurationSeconds + ' s')
     }
     return [PSCustomObject]$result
 }

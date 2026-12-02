@@ -1,0 +1,1348 @@
+{
+  "generatedBy": "tools/build-manifest.mjs",
+  "components": [
+    {
+      "name": "Toolkit-Activity",
+      "path": "components/console/Toolkit-Activity.ps1",
+      "group": "console",
+      "version": "1.1.0",
+      "purpose": "Show that a tool is running and how far it has got WITHOUT Write-Progress. Write-Progress draws a block at the top of the window that does not survive the no-sc",
+      "dependsOn": [],
+      "optionalDependsOn": [
+        "Toolkit-Log",
+        "Toolkit-SessionGuards"
+      ],
+      "functions": [
+        "Format-ToolkitDuration",
+        "Test-ToolkitActivityLiveConsole",
+        "Set-ToolkitActivityTaskbar",
+        "Update-ToolkitActivityTaskbar",
+        "Start-ToolkitActivityHeartbeat",
+        "Stop-ToolkitActivityHeartbeat",
+        "Start-ToolkitActivity",
+        "Clear-ToolkitActivityStatus",
+        "Set-ToolkitActivityStep",
+        "Write-ToolkitActivityStatus",
+        "Set-ToolkitActivityWaiting",
+        "Stop-ToolkitActivity",
+        "ConvertTo-ToolkitArgumentString",
+        "Get-ToolkitOemEncoding",
+        "Invoke-ToolkitProcessWithActivity"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-AppxState",
+      "path": "components/apps/Toolkit-AppxState.ps1",
+      "group": "apps",
+      "version": "1.0.0",
+      "purpose": "Read-only state of one Store / MSIX app, for every user when elevated. Get-ToolkitAppxPackageState",
+      "dependsOn": [
+        "Toolkit-BoundedCommand"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitAppxPackageState"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "-AllUsers needs Administrator; without it only the current user's packages are listed."
+    },
+    {
+      "name": "Toolkit-BitLockerStatus",
+      "path": "components/security/Toolkit-BitLockerStatus.ps1",
+      "group": "security",
+      "version": "1.1.1",
+      "purpose": "One shared, read-only BitLocker state for a volume, so every tool gives the same answer before a reboot, firmware, Secure Boot or Sysprep step. Get-ToolkitBitLo",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "ConvertTo-ToolkitKeyProtectorName",
+        "Resolve-ToolkitBitLockerProtection",
+        "Get-ToolkitBitLockerState"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "Protector detail needs Administrator."
+    },
+    {
+      "name": "Toolkit-BoundedCommand",
+      "path": "components/core/Toolkit-BoundedCommand.ps1",
+      "group": "core",
+      "version": "1.1.0",
+      "purpose": "Run a console program with a hard time limit and capture its output. Invoke-ToolkitBoundedCommand",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Invoke-ToolkitBoundedCommand"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-CertificateKey",
+      "path": "components/security/Toolkit-CertificateKey.ps1",
+      "group": "security",
+      "version": "1.0.0",
+      "purpose": "Can this session use a certificate's private key? Test-ToolkitPrivateKeyAccess",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Test-ToolkitPrivateKeyAccess"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "LocalMachine private keys need Administrator or SYSTEM."
+    },
+    {
+      "name": "Toolkit-CollectionStep",
+      "path": "components/core/Toolkit-CollectionStep.ps1",
+      "group": "core",
+      "version": "1.0.0",
+      "purpose": "Run each diagnostic step only where the session has the rights it needs, and record what was and was not collected. New-ToolkitCoverage",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "New-ToolkitCoverage",
+        "Get-ToolkitRightsCheck",
+        "Invoke-ToolkitCollectionStep",
+        "Add-ToolkitCoverageNote",
+        "Get-ToolkitCoverageSummary",
+        "Format-ToolkitCoverageText"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-CoManagement",
+      "path": "components/mdm/Toolkit-CoManagement.ps1",
+      "group": "mdm",
+      "version": "1.0.0",
+      "purpose": "Configuration Manager client and co-management (read-only). Get-ToolkitCoManagementState",
+      "dependsOn": [
+        "Toolkit-SafeHelpers",
+        "Toolkit-ServiceState"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitCoManagementState"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-ComponentHealth",
+      "path": "components/system/Toolkit-ComponentHealth.ps1",
+      "group": "system",
+      "version": "1.0.0",
+      "purpose": "Read Windows component store and system file results. ConvertFrom-ToolkitDismCheckHealth",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "ConvertFrom-ToolkitDismCheckHealth",
+        "ConvertFrom-ToolkitSfcVerify",
+        "Get-ToolkitCbsSummary",
+        "Get-ToolkitFileSignatureInfo"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "The DISM and SFC result parsers work on text from any session; the CBS.log and signature readers need no rights."
+    },
+    {
+      "name": "Toolkit-Confirm",
+      "path": "components/console/Toolkit-Confirm.ps1",
+      "group": "console",
+      "version": "1.0.1",
+      "purpose": "Typed-word confirmation for actions that could cause problems on the system (repairs, reboots, policy or firmware changes, Sysprep, BitLocker suspension). The o",
+      "dependsOn": [],
+      "optionalDependsOn": [
+        "Toolkit-Activity"
+      ],
+      "functions": [
+        "Test-ToolkitConfirmConsole",
+        "Read-ToolkitTypedConfirmation",
+        "Read-ToolkitConfirmAttempts",
+        "Read-ToolkitConfirmLine"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-DefenderFirewall",
+      "path": "components/security/Toolkit-DefenderFirewall.ps1",
+      "group": "security",
+      "version": "1.0.0",
+      "purpose": "Defender and Windows Firewall state that compliance policies check. Get-ToolkitDefenderFirewallState",
+      "dependsOn": [
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitDefenderFirewallState"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "Tamper protection and some settings are hidden from a standard user."
+    },
+    {
+      "name": "Toolkit-DependencyCheck",
+      "path": "components/core/Toolkit-DependencyCheck.ps1",
+      "group": "core",
+      "version": "1.1.0",
+      "purpose": "Start-of-run dependency check that tells the user what to do. Test-ToolkitDependencies",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitDepOsFacts",
+        "Get-ToolkitElevationState",
+        "Get-ToolkitPowerShell7Status",
+        "Test-ToolkitDependencies",
+        "Write-ToolkitDependencyReport"
+      ],
+      "powershell": {
+        "min": "5.0",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": "Runs first, so it only uses constructs from Windows PowerShell 5.0."
+    },
+    {
+      "name": "Toolkit-DomainHealth",
+      "path": "components/identity/Toolkit-DomainHealth.ps1",
+      "group": "identity",
+      "version": "1.0.0",
+      "purpose": "Active Directory member health, read-only commands only. Get-ToolkitDomainHealth",
+      "dependsOn": [
+        "Toolkit-BoundedCommand",
+        "Toolkit-Dsregcmd",
+        "Toolkit-EndpointTest"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitDomainHealth",
+        "Get-ToolkitGroupPolicyHealth"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "The computer's own Kerberos tickets (klist -li 0x3e7) need Administrator."
+    },
+    {
+      "name": "Toolkit-Dsregcmd",
+      "path": "components/identity/Toolkit-Dsregcmd.ps1",
+      "group": "identity",
+      "version": "1.0.0",
+      "purpose": "Read dsregcmd /status (Microsoft Entra join, PRT, MDM URLs). Get-ToolkitDsregStatus",
+      "dependsOn": [
+        "Toolkit-BoundedCommand",
+        "Toolkit-ExecutionContext",
+        "Toolkit-RegistryTree"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "ConvertFrom-ToolkitDsregOutput",
+        "Resolve-ToolkitJoinType",
+        "Get-ToolkitDsregStatus",
+        "Get-ToolkitDsregField"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "user",
+      "notes": "User State and SSO State are only filled for the signed-in user's own, non-elevated context."
+    },
+    {
+      "name": "Toolkit-EndpointTest",
+      "path": "components/network/Toolkit-EndpointTest.ps1",
+      "group": "network",
+      "version": "1.0.0",
+      "purpose": "Read-only reachability tests for a host name. Test-ToolkitTcpPort",
+      "dependsOn": [
+        "Toolkit-BoundedCommand",
+        "Toolkit-RegistryTree"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Test-ToolkitTcpPort",
+        "Test-ToolkitTlsHandshake",
+        "Test-ToolkitHttpReachability",
+        "Get-ToolkitProxyConfiguration"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-EntraJoinState",
+      "path": "components/identity/Toolkit-EntraJoinState.ps1",
+      "group": "identity",
+      "version": "1.0.0",
+      "purpose": "How the PC is joined, from more than dsregcmd (read-only). Get-ToolkitDeviceJoinProfile",
+      "dependsOn": [
+        "Toolkit-Dsregcmd",
+        "Toolkit-RegistrySnapshot",
+        "Toolkit-RegistryTree",
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitEntraJoinRegistry",
+        "Get-ToolkitWorkAccounts",
+        "Get-ToolkitDeviceJoinProfile",
+        "Get-ToolkitJoinProfileFamily"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "user",
+      "notes": "Registered work accounts are per user."
+    },
+    {
+      "name": "Toolkit-EventRecency",
+      "path": "components/events/Toolkit-EventRecency.ps1",
+      "group": "events",
+      "version": "1.0.0",
+      "purpose": "Current or historical? Recency labels for log findings. Get-ToolkitRecencyStatus",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitRecencyStatus",
+        "Test-ToolkitCurrentStatus",
+        "Get-ToolkitEventSignatures",
+        "Get-ToolkitEventChannelList"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-EvidenceFolder",
+      "path": "components/io/Toolkit-EvidenceFolder.ps1",
+      "group": "io",
+      "version": "1.0.0",
+      "purpose": "Protect and package a folder of diagnostic evidence. Set-ToolkitAdminOnlyAcl",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Set-ToolkitAdminOnlyAcl",
+        "New-ToolkitZipFromFolder"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "required",
+      "notes": "Set-ToolkitAdminOnlyAcl changes the folder ACL; New-ToolkitZipFromFolder needs no rights."
+    },
+    {
+      "name": "Toolkit-ExecutionContext",
+      "path": "components/core/Toolkit-ExecutionContext.ps1",
+      "group": "core",
+      "version": "1.0.0",
+      "purpose": "Who is this script running as? Get-ToolkitExecutionContext",
+      "dependsOn": [
+        "Toolkit-BoundedCommand",
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitExecutionContext"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": "Reports the context; it does not need any particular one."
+    },
+    {
+      "name": "Toolkit-GraphRequest",
+      "path": "components/cloud/Toolkit-GraphRequest.ps1",
+      "group": "cloud",
+      "version": "1.0.0",
+      "purpose": "Read-only Microsoft Graph GET with paging and throttling. Invoke-ToolkitGraphGet",
+      "dependsOn": [
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitGraphErrorInfo",
+        "Invoke-ToolkitGraphGet"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": "Needs the Microsoft.Graph.Authentication module at run time."
+    },
+    {
+      "name": "Toolkit-HResult",
+      "path": "components/core/Toolkit-HResult.ps1",
+      "group": "core",
+      "version": "1.0.0",
+      "purpose": "Convert, find and name Windows error codes. ConvertTo-ToolkitHResult",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "ConvertTo-ToolkitHResult",
+        "Get-ToolkitHResultInfo",
+        "Get-ToolkitHResultsFromText",
+        "Format-ToolkitHResultList"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-IntuneAppState",
+      "path": "components/mdm/Toolkit-IntuneAppState.ps1",
+      "group": "mdm",
+      "version": "1.0.0",
+      "purpose": "Intune app and script deployment results (read-only). Get-ToolkitIntuneExtensionState",
+      "dependsOn": [
+        "Toolkit-HResult",
+        "Toolkit-RegistrySnapshot",
+        "Toolkit-RegistryTree",
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitIntuneExtensionState",
+        "Get-ToolkitMsiLobState"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "The Intune Management Extension registry data needs Administrator."
+    },
+    {
+      "name": "Toolkit-LocalAdmins",
+      "path": "components/security/Toolkit-LocalAdmins.ps1",
+      "group": "security",
+      "version": "1.0.0",
+      "purpose": "Members of the local Administrators group (SID S-1-5-32-544). Get-ToolkitLocalAdministrators",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitLocalAdministrators"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": "Reads the Administrators group by SID with an ADSI fallback."
+    },
+    {
+      "name": "Toolkit-Log",
+      "path": "components/logging/Toolkit-Log.ps1",
+      "group": "logging",
+      "version": "1.1.0",
+      "purpose": "Very verbose run log kept in a folder next to the script, never shown in the terminal. Opt-out with $env:TOOLKIT_NO_LOG = '1' (/NoLog). Folder: <PreferredDir>\\l",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Add-ToolkitLogLine",
+        "Remove-ToolkitOldLogs",
+        "Write-ToolkitEnvironmentSnapshot",
+        "Initialize-ToolkitLog",
+        "Get-ToolkitLogPath",
+        "Write-ToolkitDebugOnly",
+        "Write-ToolkitTrace",
+        "Write-ToolkitError",
+        "Write-ToolkitLog",
+        "Stop-ToolkitLog"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-MdmPolicyState",
+      "path": "components/mdm/Toolkit-MdmPolicyState.ps1",
+      "group": "mdm",
+      "version": "1.0.0",
+      "purpose": "MDM policy state (read-only). Get-ToolkitMdmPolicyState",
+      "dependsOn": [
+        "Toolkit-RegistryTree"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitMdmPolicyState"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "Some PolicyManager keys are readable only elevated."
+    },
+    {
+      "name": "Toolkit-MdmWmiBridge",
+      "path": "components/mdm/Toolkit-MdmWmiBridge.ps1",
+      "group": "mdm",
+      "version": "1.0.0",
+      "purpose": "Read the MDM WMI bridge (root\\cimv2\\mdm\\dmmap). Needs SYSTEM. Get-ToolkitMdmWmiBridge",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitMdmWmiBridge"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "system",
+      "notes": "The MDM WMI bridge (root\\cimv2\\mdm\\dmmap) is only reachable as SYSTEM."
+    },
+    {
+      "name": "Toolkit-MemoryCheck",
+      "path": "components/system/Toolkit-MemoryCheck.ps1",
+      "group": "system",
+      "version": "1.0.1",
+      "purpose": "Free-RAM check before a tool starts heavy work. It WARNS and returns an object; it never blocks or exits. The caller decides what to do with the result. Get-Too",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitMemoryStatus",
+        "Test-ToolkitFreeMemory"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-OsInfo",
+      "path": "components/system/Toolkit-OsInfo.ps1",
+      "group": "system",
+      "version": "1.1.1",
+      "purpose": "One shared description of the running Windows installation. Get-ToolkitOsInfo",
+      "dependsOn": [
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitOsInfo"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-OutputDir",
+      "path": "components/io/Toolkit-OutputDir.ps1",
+      "group": "io",
+      "version": "1.0.1",
+      "purpose": "Pick the first writable folder for reports/bundles: the preferred folder (normally the script folder), then %TEMP%, then %PUBLIC%\\Documents. Each candidate is p",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Resolve-ToolkitWritableDir"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-PendingReboot",
+      "path": "components/system/Toolkit-PendingReboot.ps1",
+      "group": "system",
+      "version": "1.1.0",
+      "purpose": "One shared answer to \"does Windows need a restart before we do more servicing?\". Get-ToolkitPendingReboot [-IncludeFirmware] RebootPending is $true only for sig",
+      "dependsOn": [
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitPendingReboot"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-PowerSource",
+      "path": "components/system/Toolkit-PowerSource.ps1",
+      "group": "system",
+      "version": "1.0.0",
+      "purpose": "Is the PC on mains power? Long servicing (DISM, feature updates, firmware or Secure Boot changes) must not run on battery. Get-ToolkitPowerSource State: OnAc | ",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitPowerSource"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-RegistrySnapshot",
+      "path": "components/core/Toolkit-RegistrySnapshot.ps1",
+      "group": "core",
+      "version": "1.0.0",
+      "purpose": "Flatten a registry tree into rows (KeyPath, ValueName, ValueData). Get-ToolkitRegistrySnapshot",
+      "dependsOn": [
+        "Toolkit-RegistryTree"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitRegistrySnapshot"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "Counts the keys it could not open."
+    },
+    {
+      "name": "Toolkit-RegistryTree",
+      "path": "components/core/Toolkit-RegistryTree.ps1",
+      "group": "core",
+      "version": "1.0.0",
+      "purpose": "Read registry keys in the native 64-bit view and say WHY a key has no data: Present, Empty, MissingKey, AccessDenied or Error. Get-ToolkitRegistryKeyState",
+      "dependsOn": [
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Open-ToolkitRegistryKeyChecked",
+        "Get-ToolkitRegistryKeyState",
+        "Get-ToolkitRegistryTree",
+        "Get-ToolkitDictValue",
+        "Test-ToolkitGuid",
+        "ConvertTo-ToolkitGuidKey"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "Some HKLM keys are readable only elevated; the state says AccessDenied instead of failing."
+    },
+    {
+      "name": "Toolkit-SafeHelpers",
+      "path": "components/core/Toolkit-SafeHelpers.ps1",
+      "group": "core",
+      "version": "1.2.0",
+      "purpose": "Small StrictMode-safe building blocks used by every tool. Get-ToolkitSafeProperty",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitSafeProperty",
+        "Get-ToolkitItemCount",
+        "Invoke-ToolkitNativeCommand",
+        "Test-ToolkitAdministrator",
+        "Test-ToolkitInteractiveSession",
+        "ConvertTo-ToolkitNativeRegPath",
+        "Open-ToolkitNativeRegKey",
+        "Test-ToolkitRegistryKey",
+        "Get-ToolkitRegistryItem",
+        "Get-ToolkitRegValue"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-Sanitize",
+      "path": "components/io/Toolkit-Sanitize.ps1",
+      "group": "io",
+      "version": "1.0.0",
+      "purpose": "Replace identifying values with stable tokens before a report is shared. New-ToolkitSanitizer",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "New-ToolkitSanitizer",
+        "Get-ToolkitSanitizerToken",
+        "ConvertTo-ToolkitSanitizedText",
+        "Export-ToolkitSanitizedCopy"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-ScheduledTaskState",
+      "path": "components/system/Toolkit-ScheduledTaskState.ps1",
+      "group": "system",
+      "version": "1.0.0",
+      "purpose": "Read-only inventory of the scheduled tasks under one task folder. Get-ToolkitScheduledTaskState",
+      "dependsOn": [
+        "Toolkit-HResult",
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitScheduledTaskState"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "Some enrollment tasks are hidden from a standard user."
+    },
+    {
+      "name": "Toolkit-ScrollbackReplay",
+      "path": "components/console/Toolkit-ScrollbackReplay.ps1",
+      "group": "console",
+      "version": "1.1.1",
+      "purpose": "Run the tool inside the VT alternate screen buffer (\"no-scroll\", so the window never scrolls into empty black space), then at finish / error / Ctrl+C return to ",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Add-ToolkitCaptureRecord",
+        "Enter-ToolkitAltBuffer",
+        "Invoke-ToolkitCaptureReplay",
+        "Exit-ToolkitAltBuffer",
+        "Wait-ToolkitExitKey"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": "Needs a console that supports virtual terminal sequences (Windows 10 1607 or later)."
+    },
+    {
+      "name": "Toolkit-SecureBootStatus",
+      "path": "components/secureboot/Toolkit-SecureBootStatus.ps1",
+      "group": "secureboot",
+      "version": "1.0.1",
+      "purpose": "One shared, read-only interpretation of the Windows UEFI CA 2023 (Secure Boot certificate) servicing state, so every tool reports the same verdict. Matches the ",
+      "dependsOn": [],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitSecureBootState"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "Confirm-SecureBootUEFI needs Administrator; the registry fallback gives the state without it. UEFI firmware only."
+    },
+    {
+      "name": "Toolkit-ServiceState",
+      "path": "components/system/Toolkit-ServiceState.ps1",
+      "group": "system",
+      "version": "1.0.0",
+      "purpose": "Read-only state of one Windows service. Get-ToolkitServiceState",
+      "dependsOn": [
+        "Toolkit-BoundedCommand"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitServiceState"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-SessionGuards",
+      "path": "components/console/Toolkit-SessionGuards.ps1",
+      "group": "console",
+      "version": "1.0.1",
+      "purpose": "Session-only console and power guards. Nothing is written to the registry or the power plan; everything is restored on exit.",
+      "dependsOn": [
+        "Toolkit-ScrollbackReplay"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Initialize-ToolkitGuardInterop",
+        "Set-ToolkitTaskbarProgress",
+        "Enter-ToolkitSessionGuards",
+        "Exit-ToolkitSessionGuards"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": "Console guards; no effect when output is redirected."
+    },
+    {
+      "name": "Toolkit-TimedChoice",
+      "path": "components/console/Toolkit-TimedChoice.ps1",
+      "group": "console",
+      "version": "1.1.0",
+      "purpose": "Single-key menu prompt with a timeout and a default, using the inbox %SystemRoot%\\System32\\choice.exe.",
+      "dependsOn": [
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [
+        "Toolkit-Activity"
+      ],
+      "functions": [
+        "Read-ToolkitTimedChoice"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-TimeSync",
+      "path": "components/system/Toolkit-TimeSync.ps1",
+      "group": "system",
+      "version": "1.0.0",
+      "purpose": "Clock and time source (read-only w32tm /query /status). Get-ToolkitTimeSync",
+      "dependsOn": [
+        "Toolkit-BoundedCommand"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitTimeSync"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-TpmStatus",
+      "path": "components/system/Toolkit-TpmStatus.ps1",
+      "group": "system",
+      "version": "1.0.0",
+      "purpose": "Read-only TPM facts from Win32_Tpm and Get-Tpm. Get-ToolkitTpmStatus",
+      "dependsOn": [
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitTpmStatus"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "Get-Tpm needs Administrator; the registry and WMI fallbacks give a partial answer."
+    },
+    {
+      "name": "Toolkit-UpdateHistory",
+      "path": "components/system/Toolkit-UpdateHistory.ps1",
+      "group": "system",
+      "version": "1.0.1",
+      "purpose": "One dated, read-only list of everything Windows changed: feature updates, quality and preview updates, servicing stack, .NET, Defender (counted, not listed), dr",
+      "dependsOn": [
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Repair-ToolkitProductName",
+        "Get-ToolkitShortEventMessage",
+        "ConvertFrom-ToolkitUnixTime",
+        "Get-ToolkitUpdateKind",
+        "Get-ToolkitUpdateTimeline"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    },
+    {
+      "name": "Toolkit-WindowsEdition",
+      "path": "components/system/Toolkit-WindowsEdition.ps1",
+      "group": "system",
+      "version": "1.0.0",
+      "purpose": "Windows edition and activation (read-only). Get-ToolkitWindowsEdition",
+      "dependsOn": [
+        "Toolkit-SafeHelpers"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "Get-ToolkitWindowsEdition"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "none",
+      "notes": ""
+    }
+  ]
+}
