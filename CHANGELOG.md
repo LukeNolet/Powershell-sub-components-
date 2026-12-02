@@ -24,6 +24,22 @@ Each component also carries its own `Version` line in its header. The format fol
 - `components/compat.json`, `components/manifest.json`, README catalogue, "Local AI stack evidence" section and
   Sources updated; `tools/Test-ToolkitComponents.ps1` 1.6.0 tests the decoder, the cleaner and the
   snapshot's skip, SYSTEM and not-installed paths.
+## [1.10.1] - 2026-12-02
+
+### Added
+- `Toolkit-DependencyCheck` 1.3.0: `Test-ToolkitMicrosoftPublisher` (Authenticode signer
+  `CN=Microsoft Corporation`, or the Microsoft Store package with publisher id `8wekyb3d8bbwe`),
+  `Get-ToolkitWindowsTerminalStatus`, and `Preview`, `Verified`, `Publisher`, `Rejected` and
+  `StableFallback` in `Get-ToolkitPowerShell7Status`. A pwsh.exe not published by Microsoft is
+  ignored. PowerShell preview (MSI `7-preview` or the Store preview app) is found only when no
+  stable PowerShell 7 exists, with a warning.
+- Launcher: `/AllowPreview`. Before the payload starts, the PowerShell 7 that was found is verified as
+  published by Microsoft; a preview asks `Use the preview anyway? [Y/N]` (default No after 20 seconds)
+  and otherwise, or when non-interactive, falls back to Windows PowerShell 5.1.
+
+### Changed
+- Launcher: Windows Terminal is also found through `where.exe` and the Store package folder, and is only
+  used when `wt.exe` is verified as published by Microsoft.
 
 ## [1.9.2] - 2026-12-02
 

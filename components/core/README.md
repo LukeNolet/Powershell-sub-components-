@@ -33,7 +33,7 @@ PowerShell, but these helpers give the right answer either way.
 
 | File | Version | Functions | In short |
 | --- | --- | --- | --- |
-| `Toolkit-DependencyCheck.ps1` | 1.2.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | The start-of-run check every tool runs: Windows build range (and which edition to use outside it), Server Core, PowerShell version and edition, language mode, 32-bit PowerShell on 64-bit Windows, Administrator, required and optional commands, modules and System32 programs. Each item is Ok, Info, Warn or Block with an action in plain words. Also says whether PowerShell 7 is installed, still supported, and whether and how it can be installed safely. No dependencies, so it can run before anything else. |
+| `Toolkit-DependencyCheck.ps1` | 1.3.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | The start-of-run check every tool runs: Windows build range (and which edition to use outside it), Server Core, PowerShell version and edition, language mode, 32-bit PowerShell on 64-bit Windows, Administrator, required and optional commands, modules and System32 programs. Each item is Ok, Info, Warn or Block with an action in plain words. Also says whether PowerShell 7 is installed, still supported, and whether and how it can be installed safely. No dependencies, so it can run before anything else. |
 
 ## Added in 1.7.0
 
@@ -59,6 +59,8 @@ PowerShell, but these helpers give the right answer either way.
 - 1.0.0: first version, from the Event Viewer and Audit Mode tools.
 
 Details: [`CHANGELOG.md`](../../CHANGELOG.md).
+
+1.10.1: `Toolkit-DependencyCheck` 1.3.0 verifies that PowerShell 7 and Windows Terminal are published by Microsoft (`Test-ToolkitMicrosoftPublisher`, `Get-ToolkitWindowsTerminalStatus`), and supports PowerShell preview with a warning and a fallback.
 
 1.9.2: `Toolkit-DependencyCheck` 1.2.0 finds PowerShell 7 from the Microsoft Store (MSIX) as well as the MSI, and reports `Source`.
 
