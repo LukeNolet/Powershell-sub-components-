@@ -109,6 +109,9 @@ loader, crash-safe scroll restore) and the verify tooling live in `launcher/` an
 
 ## Read-only system checks
 
+<details>
+<summary>Read-only system checks (click to expand)</summary>
+
 ```powershell
 $os  = Get-ToolkitOsInfo            # ProductName (Windows 11 corrected), DisplayVersion, Build, Ubr,
                                     # FullBuild, Architecture, InstallDate, LastBoot, Summary
@@ -134,7 +137,12 @@ dates come from Windows Update history (treated as UTC and converted to local ti
 the Setup and System event logs and the `HKLM\SYSTEM\Setup\Source OS` keys that Windows
 writes at each feature update.
 
+</details>
+
 ## Diagnostic building blocks (1.4.0)
+
+<details>
+<summary>Diagnostic building blocks (1.4.0) (click to expand)</summary>
 
 Written for the Intune MDM diagnostic tool and moved here so the next diagnostic tool
 starts from them instead of copying code. All read-only except `Set-ToolkitAdminOnlyAcl`,
@@ -165,7 +173,12 @@ $wmi = Invoke-ToolkitCollectionStep -Coverage $cov -Name 'MDM WMI bridge' -Requi
 Format-ToolkitCoverageText -Coverage $cov   # Collected / Partial / Skipped / AccessDenied / Failed, and how to get the rest
 ```
 
+</details>
+
 ## Device profile, domain and MDM inventory (1.7.0)
+
+<details>
+<summary>Device profile, domain and MDM inventory (1.7.0) (click to expand)</summary>
 
 Nine more read-only components from the Intune MDM diagnostic tool 1.1.0. Each one is
 self-contained (only the `Depends on` components above), so the Event Viewer tool or a
@@ -200,7 +213,12 @@ Each folder README explains its functions: [`core/`](components/core/README.md),
 [`security/`](components/security/README.md), [`system/`](components/system/README.md),
 [`mdm/`](components/mdm/README.md).
 
+</details>
+
 ## Run a command as the signed-in user, not elevated (1.8.0)
+
+<details>
+<summary>Run a command as the signed-in user, not elevated (1.8.0) (click to expand)</summary>
 
 Tools run elevated or as SYSTEM, but some answers only exist in the signed-in user's
 own, non-elevated context: the user half of `dsregcmd /status` (`AzureAdPrt`,
@@ -298,7 +316,12 @@ own token, so from SYSTEM it can never become the signed-in user. Starting a chi
 Explorer as its parent (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) does inherit Explorer's
 token, but security software flags parent-process spoofing.
 
+</details>
+
 ## Running indicator and progress (no Write-Progress)
+
+<details>
+<summary>Running indicator and progress (no Write-Progress) (click to expand)</summary>
 
 `console/Toolkit-Activity.ps1` replaces `Write-Progress`. It gives four signals that
 the tool is alive and how far it has got:
@@ -336,7 +359,12 @@ after a day). In non-interactive runs a "still running" line is written every
 60 seconds instead of the live line. For PowerShell work without a program, call
 `Write-ToolkitActivityStatus -Text 'Reading System log' -Percent 40` inside the loop.
 
+</details>
+
 ## Logging: script folder only, very verbose, silent in the terminal (1.9.0)
+
+<details>
+<summary>Logging: script folder only, very verbose, silent in the terminal (1.9.0) (click to expand)</summary>
 
 `Toolkit-Log.ps1` 1.1.0 writes two files per run into `logs\` next to the script, and
 nothing else is printed for them: a debug log (`<prefix>-<timestamp>.log`) and a
@@ -351,7 +379,12 @@ dependency report says so; it never writes elsewhere. Components that trace chec
 `Test-Path Function:\Write-ToolkitTrace`, so they still work in a tool without logging.
 Add `logs/` to each tool repository's `.gitignore`.
 
+</details>
+
 ## Admin awareness (1.9.0)
+
+<details>
+<summary>Admin awareness (1.9.0) (click to expand)</summary>
 
 `Test-ToolkitDependencies -Admin None|Recommended|Required` (and `-AdminOnlyChecks`,
 the list of checks that are skipped or partial without elevation) makes every tool say
@@ -360,6 +393,8 @@ and lists what will be partial, None stays silent. `Get-ToolkitElevationState` r
 `Elevated`, `IsAdminAccount` (member of Administrators but running filtered) and
 `IsSystem`, and the result carries it as `Elevation`. The component's `admin` value in
 the manifest uses the same words plus `system` and `user`.
+
+</details>
 
 ## Building a new script from components (1.9.0)
 
@@ -380,6 +415,9 @@ skeletons, workflow and vendored tools.
 
 ### Compatibility manifest
 
+<details>
+<summary>Compatibility manifest (click to expand)</summary>
+
 `components/compat.json` is where each component's facts are written once: PowerShell
 range, Windows build range, Administrator need, architectures and notes. `node
 tools/build-manifest.mjs` joins it with each header (version, dependencies, purpose) and
@@ -388,14 +426,24 @@ manifest is out of date. `Test-ToolkitSyntax.ps1` is the matching static check: 
 fails on PowerShell 7-only syntax (ternary, `&&`, `??`, `?.`, `-Parallel`) in anything
 that must run on Windows PowerShell 5.1.
 
+</details>
+
 ## Faster terminal handover (1.9.0)
+
+<details>
+<summary>Faster terminal handover (1.9.0) (click to expand)</summary>
 
 The launcher looks for Windows Terminal once. When UAC is needed it opens an elevated
 `wt.exe` directly, so there is one window hop fewer; without Windows Terminal it falls
 back to an elevated `cmd.exe`. Elevation uses the same checks as before (Administrators
 group, no shell metacharacters in the path, exit code 1223 on a cancelled prompt).
 
+</details>
+
 ## Dependency check at start (1.6.0)
+
+<details>
+<summary>Dependency check at start (1.6.0) (click to expand)</summary>
 
 Every tool runs this right after the session guards, before any other check, and stops
 with exit code 1 when something blocks it. Each line says what is wrong and what the
@@ -465,7 +513,12 @@ tools run on either. The advice it gives:
 The support table is at the top of the component; update it when Microsoft publishes a
 new release.
 
+</details>
+
 ### Separate compatibility editions
+
+<details>
+<summary>Separate compatibility editions (click to expand)</summary>
 
 A tool gets a separate edition (a second `.cmd`, like Event Viewer's and Secure Boot's
 `-Compat` files) only when one file cannot serve every supported Windows version
@@ -476,7 +529,12 @@ other edition to `Test-ToolkitDependencies`, so a user who runs the wrong file i
 which one to use. Which tools need which editions is listed in
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+</details>
+
 ## Typed confirmation for risky steps
+
+<details>
+<summary>Typed confirmation for risky steps (click to expand)</summary>
 
 Any step that could cause problems on the system (repairs, cleanup, restarts, policy,
 firmware or Secure Boot changes, BitLocker suspension, Sysprep) asks for a typed word:
@@ -500,7 +558,12 @@ undone), `SUSPEND` (BitLocker suspension), `CONTINUE` (go on despite a warning s
 as battery power, a busy servicing stack or a dirty volume). `CONTINUE` is kept separate
 on purpose: `TOOLKIT_CONFIRM=REPAIR` in an unattended run never also accepts a warning.
 
+</details>
+
 ## Free-memory check
+
+<details>
+<summary>Free-memory check (click to expand)</summary>
 
 ```powershell
 $mem = Test-ToolkitFreeMemory -MinimumMB 1024 -RecommendedMB 2048 -Purpose 'DISM RestoreHealth'
@@ -521,7 +584,12 @@ Windows 11 itself requires 4 GB installed):
 | Secure Boot 2023 Audit and Enroll | 256 MB | 512 MB |
 | DiskCheck | 256 MB | 512 MB |
 
+</details>
+
 ## No-scroll with copyable output at the end
+
+<details>
+<summary>No-scroll with copyable output at the end (click to expand)</summary>
 
 Tools run in the terminal's alternate screen buffer so the window never scrolls into
 empty black space. When the run ends (success, error or Ctrl+C) the normal buffer comes
@@ -553,7 +621,12 @@ appended to that file. If PowerShell is killed before the `finally` block runs, 
 launcher sees the file, restores the normal buffer (`ESC[?1049l`), prints the file and
 pauses. A clean exit deletes the file.
 
+</details>
+
 ## Local AI stack evidence (1.10.0)
+
+<details>
+<summary>Local AI stack evidence (1.10.0) (click to expand)</summary>
 
 `system/Toolkit-LocalAiStack.ps1` collects read-only evidence for a PC that runs local AI
 (an NVIDIA GPU, WSL 2, Docker Desktop, Ollama in a container). It is a new component
@@ -596,7 +669,12 @@ with `wevtutil gl` and skips the ones this PC does not have.
 `Get-ToolkitGpuBugcheckInfo -Text` finds the GPU stop codes 0x116, 0x117, 0x141 and 0x142
 in a bugcheck message.
 
+</details>
+
 ### Test environment check
+
+<details>
+<summary>Test environment check (click to expand)</summary>
 
 `system/Toolkit-TestEnvironment.ps1`: `Get-ToolkitTestEnvironment` returns the string `VM` when
 Win32_ComputerSystem reports manufacturer `Microsoft Corporation` and model `Virtual Machine`
@@ -606,7 +684,12 @@ user or VM name. The testing rule (what to do on VM and on HOST) is not kept in 
 repository: the file header tells AI agents to run the check before every test and to follow the
 rule their project keeps. Other hypervisors are reported as HOST on purpose.
 
+</details>
+
 ## Sources
+
+<details>
+<summary>Sources (click to expand)</summary>
 
 - [Win32_ComputerSystem class](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-computersystem) - Microsoft Learn: `Manufacturer` and `Model`, read by `system/Toolkit-TestEnvironment.ps1`.
 - [Win32_OperatingSystem class](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-operatingsystem) - Microsoft Learn: `FreePhysicalMemory`, `FreeVirtualMemory` (kilobytes) for the memory check.
@@ -675,6 +758,8 @@ rule their project keeps. Other hypervisors are reported as HOST on purpose.
 - [Timeout Detection and Recovery (TDR)](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/timeout-detection-and-recovery) - Microsoft Learn: bugchecks 0x116, 0x117, 0x141 and 0x142 and the TDR registry values (`TdrDelay`, `TdrDdiDelay`, `TdrLevel`, `TdrLimitTime`, `TdrLimitCount`) read by the local AI snapshot.
 - [Basic commands for WSL](https://learn.microsoft.com/en-us/windows/wsl/basic-commands) - Microsoft Learn: `wsl --version`, `--status`, `--list --verbose` and `--list --running`.
 - [Advanced settings configuration in WSL](https://learn.microsoft.com/en-us/windows/wsl/wsl-config) - Microsoft Learn: the `.wslconfig` file in the user profile.
+
+</details>
 
 ## License
 
