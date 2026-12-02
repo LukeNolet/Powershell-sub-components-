@@ -15,7 +15,7 @@ plus the Event Viewer fixes, so every tool gets all of them:
 
 - `DisableDelayedExpansion`, `%~f0` / `%~dp0`, `Sysnative` only to reach 64-bit
   `powershell.exe`, always `System32\cmd.exe` inside Windows Terminal.
-- PowerShell 7 found through `ProgramW6432` (works from 32-bit cmd); `/ForcePS5`
+- PowerShell 7 found through `ProgramW6432` (works from 32-bit cmd) as the MSI install, then as a Microsoft Store / MSIX install (the `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe` alias, also located with `where.exe`, then the `WindowsApps\Microsoft.PowerShell_*` package folder); `/ForcePS5`
   or `TOOL_PS5_ONLY=1` forces Windows PowerShell 5.1.
 - Admin check with `fltmc`, then the High / System integrity SIDs `S-1-16-12288` /
   `S-1-16-16384`.
