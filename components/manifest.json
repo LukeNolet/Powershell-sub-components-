@@ -687,7 +687,7 @@
       "name": "Toolkit-Log",
       "path": "components/logging/Toolkit-Log.ps1",
       "group": "logging",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "purpose": "Very verbose run log kept in a folder next to the script, never shown in the terminal. Opt-out with $env:TOOLKIT_NO_LOG = '1' (/NoLog). Folder: <PreferredDir>\\l",
       "dependsOn": [],
       "optionalDependsOn": [],
