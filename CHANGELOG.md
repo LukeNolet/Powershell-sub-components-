@@ -4,6 +4,15 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.11.1] - 2026-12-02
+
+### Fixed
+- Launcher block: a non-elevated `/NonInteractive` run (or a declined or timed-out UAC question) wrote no log
+  and printed a multi-line warning. It now writes `logs\Launcher_Debug.log` next to the script (one file,
+  overwritten; falls back to `%TEMP%`) with the tool, time, reason and next step, and prints one line:
+  `[ABORTED] Not running as Administrator. Log: <path>`. No computer, user or path names are written to the log.
+  Interactive runs still show the explanation and the UAC question. Needs only the signed-in user.
+
 ## [1.11.0] - 2026-12-02
 
 ### Added

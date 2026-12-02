@@ -100,6 +100,8 @@ Other variables the launcher sets for the payload: `SCRIPT_PATH`, `SCRIPT_DIR`,
 | 2 | Blocked by a safety gate, or a critical finding |
 | 3+ | Tool-specific, documented in that tool's README |
 
+Not Administrator and not interactive (1.11.1): the launcher cannot ask the UAC question, so it writes `logs\Launcher_Debug.log` next to the script (else `%TEMP%`; one file, overwritten, no machine, user or path names) and prints a single `[ABORTED] Not running as Administrator. Log: <path>` line, exit code 1. A declined or timed-out UAC question writes the same log.
+
 Through UAC (1.9.0): the launcher finds Windows Terminal once and opens an elevated `wt.exe` directly (one hop fewer), falling back to an elevated `cmd.exe`. When the script was not started as Administrator and you accept the UAC
 prompt, the first window waits for the elevated window and ends with its exit code
 (Ctrl+C or closing the elevated window gives 1, a cancelled or failed UAC prompt gives 1).
