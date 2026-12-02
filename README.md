@@ -78,7 +78,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `io/Toolkit-EvidenceFolder.ps1` | 1.0.0 | `Set-ToolkitAdminOnlyAcl`, `New-ToolkitZipFromFolder` | none |
 | `io/Toolkit-OutputDir.ps1` | 1.0.1 | `Resolve-ToolkitWritableDir` | none |
 | `io/Toolkit-Sanitize.ps1` | 1.0.0 | `New-ToolkitSanitizer`, `ConvertTo-ToolkitSanitizedText`, `Get-ToolkitSanitizerToken`, `Export-ToolkitSanitizedCopy` | none |
-| `logging/Toolkit-Log.ps1` | 1.1.1 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Write-ToolkitTrace`, `Write-ToolkitError`, `Get-ToolkitLogPath`, `Stop-ToolkitLog` | none |
+| `logging/Toolkit-Log.ps1` | 1.2.0 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Write-ToolkitTrace`, `Write-ToolkitError`, `Get-ToolkitLogPath`, `Stop-ToolkitLog` | none |
 | `mdm/Toolkit-CoManagement.ps1` | 1.0.0 | `Get-ToolkitCoManagementState` | SafeHelpers, ServiceState |
 | `mdm/Toolkit-IntuneAppState.ps1` | 1.0.0 | `Get-ToolkitIntuneExtensionState`, `Get-ToolkitMsiLobState` | SafeHelpers, HResult, RegistryTree, RegistrySnapshot |
 | `mdm/Toolkit-MdmPolicyState.ps1` | 1.0.0 | `Get-ToolkitMdmPolicyState` | RegistryTree |
@@ -366,7 +366,8 @@ after a day). In non-interactive runs a "still running" line is written every
 <details>
 <summary>Logging: script folder only, very verbose, silent in the terminal (1.9.0) (click to expand)</summary>
 
-`Toolkit-Log.ps1` 1.1.0 writes two files per run into `logs\` next to the script, and
+`Toolkit-Log.ps1` 1.2.0 (1.12.0: the computer name, account name and SID are masked in the log and
+transcript; only the log file names keep the computer name) writes two files per run into `logs\` next to the script, and
 nothing else is printed for them: a debug log (`<prefix>-<timestamp>.log`) and a
 PowerShell transcript. The debug log starts with an environment snapshot (Windows
 build, PowerShell edition and version, 32/64-bit, elevation, language mode, culture,

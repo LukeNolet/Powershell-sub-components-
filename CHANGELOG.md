@@ -4,6 +4,16 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.12.0] - 2026-12-02
+
+### Changed
+- `logging/Toolkit-Log.ps1` 1.2.0: the debug log and the transcript no longer contain the computer name, the
+  account name or the account SID. Each log line is masked (`<computer name masked>`, `<account name masked>`,
+  `S-1-5-21-<masked>`); the transcript, which PowerShell writes itself, is masked when `Stop-ToolkitLog` closes it.
+  New function `Protect-ToolkitLogText`. The log file names still carry the computer name (local files only).
+  Why: found in a VM test run of the Event Viewer tool, where the debug log and transcript held both names.
+  Needs only the signed-in user; no admin.
+
 ## [1.11.1] - 2026-12-02
 
 ### Fixed

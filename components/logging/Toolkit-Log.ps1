@@ -1,6 +1,6 @@
 # ============================================================================
 # Component : Toolkit-Log
-# Version   : 1.1.1
+# Version   : 1.2.0
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
 # Depends on: nothing
 # Purpose   : Very verbose run log kept in a folder next to the script, never shown
@@ -37,6 +37,27 @@ $script:ToolkitLogStartUtc    = [DateTime]::UtcNow
 $script:ToolkitUtf8NoBom      = New-Object System.Text.UTF8Encoding($false)
 $script:ToolkitLogKeepRuns    = 20
 
+function Protect-ToolkitLogText {
+    # Masks the computer name, the name of the account running the tool and the account SID in
+    # text that goes into the log or the transcript, so a log can be shared without identifiers.
+    # Whole-name, case-insensitive; the computer name goes first because the account name can be
+    # part of it. Names shorter than 3 characters are left alone (they would over-match).
+    # Log FILE names still carry the computer name on purpose (local files only).
+    param([string]$Text)
+    if ([string]::IsNullOrEmpty($Text)) { return $Text }
+    $out = $Text
+    try {
+        foreach ($pair in @(@([string]$env:COMPUTERNAME, '<computer name masked>'), @([string]$env:USERNAME, '<account name masked>'))) {
+            $nm = [string]$pair[0]
+            if ($nm.Length -ge 3) {
+                $out = [regex]::Replace($out, ('(?<![A-Za-z0-9_])' + [regex]::Escape($nm) + '(?![A-Za-z0-9_])'), [string]$pair[1], [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            }
+        }
+        $out = [regex]::Replace($out, 'S-1-5-21-\d+-\d+-\d+(-\d+)?', 'S-1-5-21-<masked>')
+    } catch { return $Text }
+    return $out
+}
+
 function Add-ToolkitLogLine {
     param([string]$Level, [string]$Message)
     if ([string]::IsNullOrWhiteSpace($script:ToolkitLogPath)) { return }
@@ -44,7 +65,7 @@ function Add-ToolkitLogLine {
         $ts = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss.fff')
         $line = '[' + $ts + '] '
         if (-not [string]::IsNullOrEmpty($Level)) { $line += '[' + $Level + '] ' }
-        [System.IO.File]::AppendAllText($script:ToolkitLogPath, ($line + $Message + [Environment]::NewLine), $script:ToolkitUtf8NoBom)
+        [System.IO.File]::AppendAllText($script:ToolkitLogPath, ($line + (Protect-ToolkitLogText $Message) + [Environment]::NewLine), $script:ToolkitUtf8NoBom)
     } catch {}
 }
 
@@ -143,7 +164,7 @@ function Initialize-ToolkitLog {
     $header = @(
         '============================================================================',
         ('Session Start : ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')),
-        ('Computer      : ' + $comp),
+        ('Computer      : <computer name masked>'),
         ('Debug log     : very verbose, written here only, never shown in the terminal'),
         '============================================================================'
     )
@@ -253,5 +274,13 @@ function Stop-ToolkitLog {
     if ($script:ToolkitTranscriptOn) {
         try { Stop-Transcript | Out-Null } catch {}
         $script:ToolkitTranscriptOn = $false
+        # The transcript is written by PowerShell itself, so it is masked once it is closed.
+        try {
+            if (Test-Path -LiteralPath $script:ToolkitTranscriptPath) {
+                $tText = [System.IO.File]::ReadAllText($script:ToolkitTranscriptPath)
+                $tMasked = Protect-ToolkitLogText $tText
+                if ($tMasked -ne $tText) { [System.IO.File]::WriteAllText($script:ToolkitTranscriptPath, $tMasked, $script:ToolkitUtf8NoBom) }
+            }
+        } catch {}
     }
 }
