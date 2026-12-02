@@ -280,7 +280,7 @@ $ErrorActionPreference = 'Stop'
 # >>> COMPONENT components/core/Toolkit-SafeHelpers.ps1
 # ============================================================================
 # Component : Toolkit-SafeHelpers
-# Version   : 1.1.0
+# Version   : 1.2.0
 # Requires  : Windows PowerShell 5.1 or PowerShell 7.x, Set-StrictMode 2.0 safe
 # Depends on: nothing
 # Purpose   : Small StrictMode-safe building blocks used by every tool.
@@ -295,6 +295,9 @@ $ErrorActionPreference = 'Stop'
 #               Get-ToolkitRegValue         - read one registry value or a default
 #               Get-ToolkitRegistryItem     - all values of a key, 64-bit view (1.1.0)
 #               Test-ToolkitRegistryKey     - key exists, 64-bit view (1.1.0)
+#             1.2.0: Invoke-ToolkitNativeCommand writes the command line, exit code,
+#             duration and output size to the run log (Write-ToolkitTrace from
+#             Toolkit-Log, when that component is present; nothing is shown on screen).
 #             1.1.0: a 32-bit PowerShell on 64-bit Windows sees HKLM\SOFTWARE
 #             through WOW6432Node, where CurrentVersion lacks values such as
 #             UBR and InstallDate and the servicing keys do not exist. The two
@@ -343,6 +346,7 @@ function Invoke-ToolkitNativeCommand {
     $prevEap = $ErrorActionPreference
     $lines = New-Object System.Collections.Generic.List[string]
     $code = -1
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
     try {
         $ErrorActionPreference = 'Continue'
         $rawOut = @(& $FilePath @Arguments 2>&1)
@@ -357,6 +361,9 @@ function Invoke-ToolkitNativeCommand {
         if ($code -eq 0 -or $code -eq -1) { $code = 1 }
     } finally {
         $ErrorActionPreference = $prevEap
+    }
+    if (Test-Path -LiteralPath 'Function:\Write-ToolkitTrace') {
+        Write-ToolkitTrace 'CMD' ($FilePath + ' ' + ($Arguments -join ' ') + ' => exit ' + $code + ', ' + $lines.Count + ' line(s), ' + [int]$sw.Elapsed.TotalMilliseconds + ' ms')
     }
     return [PSCustomObject]@{
         ExitCode = $code
