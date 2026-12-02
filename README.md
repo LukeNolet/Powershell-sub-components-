@@ -63,7 +63,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `console/Toolkit-SessionGuards.ps1` | 1.0.1 | `Enter-ToolkitSessionGuards`, `Exit-ToolkitSessionGuards`, `Set-ToolkitTaskbarProgress` | ScrollbackReplay |
 | `console/Toolkit-TimedChoice.ps1` | 1.1.0 | `Read-ToolkitTimedChoice` | SafeHelpers, Activity (optional) |
 | `core/Toolkit-SafeHelpers.ps1` | 1.2.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
-| `core/Toolkit-DependencyCheck.ps1` | 1.2.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | none |
+| `core/Toolkit-DependencyCheck.ps1` | 1.3.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | none |
 | `core/Toolkit-BoundedCommand.ps1` | 1.1.0 | `Invoke-ToolkitBoundedCommand` | none |
 | `core/Toolkit-CollectionStep.ps1` | 1.0.0 | `Invoke-ToolkitCollectionStep`, `New-ToolkitCoverage`, `Get-ToolkitRightsCheck`, `Add-ToolkitCoverageNote`, `Get-ToolkitCoverageSummary`, `Format-ToolkitCoverageText` | none (takes an ExecutionContext object) |
 | `core/Toolkit-ExecutionContext.ps1` | 1.0.0 | `Get-ToolkitExecutionContext` | SafeHelpers, BoundedCommand |
@@ -428,7 +428,23 @@ alias (`%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`), then the Store package 
 `Get-AppxPackage Microsoft.PowerShell`. The result's `Source` says `MSI`, `PATH` or `Store`.
 The launcher uses the same MSI, alias and package-folder order, so a Store install is found
 and used (it used to be reported as missing because only the MSI path was checked). The
-detection is read-only and needs no Administrator. PowerShell 7 installs
+detection is read-only and needs no Administrator.
+
+Only PowerShell published by Microsoft is used: each candidate needs a valid Authenticode
+signature from `CN=Microsoft Corporation` or, for the Store alias (which cannot be
+signature-checked), an installed `Microsoft.PowerShell` package whose publisher is
+`CN=Microsoft Corporation` with publisher id `8wekyb3d8bbwe`
+(`Test-ToolkitMicrosoftPublisher`); anything else is ignored and named in `Rejected`.
+Stable builds (MSI, Store, winget) are preferred. A **preview** build (`7-preview` MSI or the
+`Microsoft.PowerShellPreview` Store app) is only chosen when no stable PowerShell 7 exists,
+the result has `Preview = $true` and a warning, and the launcher asks before using it
+(default after 20 seconds: no, fall back to Windows PowerShell 5.1); `/AllowPreview` skips
+the question and a non-interactive run falls back. `Get-ToolkitWindowsTerminalStatus` does the
+same for Windows Terminal (Store alias, package folder, Program Files, user Programs; the
+launcher also checks the publisher before it opens Windows Terminal; Terminal Preview and
+Canary are not used).
+
+PowerShell 7 installs PowerShell 7 installs
 side by side and never replaces Windows PowerShell 5.1, so installing it is safe; the
 tools run on either. The advice it gives:
 
