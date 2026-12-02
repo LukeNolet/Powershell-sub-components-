@@ -90,6 +90,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `security/Toolkit-DefenderFirewall.ps1` | 1.0.0 | `Get-ToolkitDefenderFirewallState` | SafeHelpers |
 | `security/Toolkit-LocalAdmins.ps1` | 1.0.0 | `Get-ToolkitLocalAdministrators` | none |
 | `system/Toolkit-ComponentHealth.ps1` | 1.0.0 | `ConvertFrom-ToolkitDismCheckHealth`, `ConvertFrom-ToolkitSfcVerify`, `Get-ToolkitCbsSummary`, `Get-ToolkitFileSignatureInfo` | none |
+| `system/Toolkit-LocalAiStack.ps1` | 1.0.0 | `Invoke-ToolkitLocalAiSnapshot`, `Test-ToolkitLocalAiPresence`, `Get-ToolkitLocalAiEventChannels`, `Get-ToolkitLocalAiProviderNames`, `Get-ToolkitGpuBugcheckInfo`, `Format-ToolkitLocalAiText` | SafeHelpers, BoundedCommand |
 | `system/Toolkit-MemoryCheck.ps1` | 1.0.1 | `Get-ToolkitMemoryStatus`, `Test-ToolkitFreeMemory` | none |
 | `system/Toolkit-OsInfo.ps1` | 1.1.1 | `Get-ToolkitOsInfo` | SafeHelpers |
 | `system/Toolkit-PendingReboot.ps1` | 1.1.0 | `Get-ToolkitPendingReboot` | SafeHelpers |
@@ -535,6 +536,49 @@ appended to that file. If PowerShell is killed before the `finally` block runs, 
 launcher sees the file, restores the normal buffer (`ESC[?1049l`), prints the file and
 pauses. A clean exit deletes the file.
 
+## Local AI stack evidence (1.10.0)
+
+`system/Toolkit-LocalAiStack.ps1` collects read-only evidence for a PC that runs local AI
+(an NVIDIA GPU, WSL 2, Docker Desktop, Ollama in a container). It is a new component
+because the probes are self-contained and reusable by every tool: time limits for programs
+that hang when the GPU driver or Docker engine is wedged, UTF-16 `wsl.exe` output, the
+"is a distribution already running" check and the Docker error mapping do not belong in
+one tool's code.
+
+```powershell
+$r = Invoke-ToolkitLocalAiSnapshot -OutDir $dir -TimeoutSec 20 -LogTail 200 -IncludeDockerLogs
+Format-ToolkitLocalAiText -Result $r        # status table, fault lines and key facts
+```
+
+| Parameter | Meaning |
+| --- | --- |
+| `-OutDir` | Folder for the raw output files (one per snapshot). Empty: nothing is written. |
+| `-TimeoutSec` | Limit per program, 3 to 300, default 20. A program that does not answer is stopped and the row says `timed-out`. |
+| `-TotalTimeoutSec` | Budget for the whole snapshot, default 240; later rows become `timed-out` when it is used up. |
+| `-LogTail` | Lines kept of `dmesg` and of each container log, default 200. |
+| `-IncludeDockerLogs` | Also read `docker logs` of containers with "ollama" in the name or image. Off by default: logs can hold prompts and file names. |
+| `-Skip` | `Nvidia`, `Wsl`, `Docker` or `Registry` rows to leave out. |
+
+Rows: `nvidia-smi -q`, GraphicsDrivers registry values (`TdrLevel`, `TdrDelay`,
+`TdrDdiDelay`, `TdrLimitTime`, `TdrLimitCount`, `HwSchMode`), `wsl --version`,
+`wsl --status`, `wsl -l -v`, `.wslconfig`, the WSL kernel log, `docker info`,
+`docker ps -a` and the opt-in container logs. Each row has `Needs` (`any`, `admin`,
+`user`, `system`) and `Status`: `ok`, `not-installed`, `not-running`, `needs-admin`,
+`needs-user`, `timed-out`, `not-applicable`, `skipped` or `failed`. A tool that is not
+installed is a single `not-installed` row, so a PC without NVIDIA, WSL or Docker is
+unaffected. WSL, Docker and `.wslconfig` are per-user state: SYSTEM gets `needs-user`.
+
+Safety: WSL is never started (the kernel log is read only from a distribution that is
+already running, because starting one boots the WSL VM); `docker inspect`, Docker
+`config.json`, environment variables and `docker desktop diagnose --upload` are never
+used; passwords inside URLs (proxy settings) are masked; nothing is changed or uploaded.
+
+`Get-ToolkitLocalAiEventChannels` lists optional channels worth exporting (Hyper-V
+Compute, Worker, VID, VmSwitch, Hypervisor, DxgKrnl, LxssManager); the tool checks each
+with `wevtutil gl` and skips the ones this PC does not have.
+`Get-ToolkitGpuBugcheckInfo -Text` finds the GPU stop codes 0x116, 0x117, 0x141 and 0x142
+in a bugcheck message.
+
 ## Sources
 
 - [Win32_OperatingSystem class](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-operatingsystem) - Microsoft Learn: `FreePhysicalMemory`, `FreeVirtualMemory` (kilobytes) for the memory check.
@@ -600,6 +644,9 @@ pauses. A clean exit deletes the file.
 - [Using PowerShell scripting with the WMI Bridge Provider](https://learn.microsoft.com/en-us/windows/client-management/using-powershell-scripting-with-the-wmi-bridge-provider) - Microsoft Learn: namespace `root\cimv2\mdm\dmmap`, which must be read as local system; `mdm/Toolkit-MdmWmiBridge.ps1`.
 - [Get-MpComputerStatus](https://learn.microsoft.com/en-us/powershell/module/defender/get-mpcomputerstatus?view=windowsserver2025-ps) - Microsoft Learn: antimalware status (real-time protection, signatures) in `security/Toolkit-DefenderFirewall.ps1`.
 - [Get-NetFirewallProfile](https://learn.microsoft.com/en-us/powershell/module/netsecurity/get-netfirewallprofile?view=windowsserver2025-ps) - Microsoft Learn: the Domain, Private and Public firewall profiles in `security/Toolkit-DefenderFirewall.ps1`.
+- [Timeout Detection and Recovery (TDR)](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/timeout-detection-and-recovery) - Microsoft Learn: bugchecks 0x116, 0x117, 0x141 and 0x142 and the TDR registry values (`TdrDelay`, `TdrDdiDelay`, `TdrLevel`, `TdrLimitTime`, `TdrLimitCount`) read by the local AI snapshot.
+- [Basic commands for WSL](https://learn.microsoft.com/en-us/windows/wsl/basic-commands) - Microsoft Learn: `wsl --version`, `--status`, `--list --verbose` and `--list --running`.
+- [Advanced settings configuration in WSL](https://learn.microsoft.com/en-us/windows/wsl/wsl-config) - Microsoft Learn: the `.wslconfig` file in the user profile.
 
 ## License
 

@@ -4,6 +4,27 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.10.0] - 2026-12-02
+
+### Added
+- `system/Toolkit-LocalAiStack.ps1` 1.0.0: read-only evidence for a local AI stack (NVIDIA, WSL 2, Docker
+  Desktop, Ollama in a container). `Invoke-ToolkitLocalAiSnapshot` runs `nvidia-smi -q`, `wsl --version`,
+  `--status` and `-l -v`, reads `.wslconfig`, the TDR and `HwSchMode` registry values, `docker info`,
+  `docker ps -a`, opt-in `docker logs` of an Ollama container (`-IncludeDockerLogs`) and the WSL `dmesg`,
+  each with a per-program time limit (`-TimeoutSec`), an overall budget, a line cap (`-LogTail`) and one status
+  row (`ok`, `not-installed`, `not-running`, `needs-admin`, `needs-user`, `timed-out`, `not-applicable`,
+  `skipped`, `failed`) with the rights it needs. `Test-ToolkitLocalAiPresence` auto-skips PCs without NVIDIA,
+  WSL or Docker. `Get-ToolkitLocalAiEventChannels` / `Get-ToolkitLocalAiProviderNames` list the optional
+  Hyper-V, DxgKrnl and WSL channels and the GPU providers; `Get-ToolkitGpuBugcheckInfo` decodes bugchecks
+  0x116, 0x117, 0x141 and 0x142; `Format-ToolkitLocalAiText` writes the report lines.
+  Why a new component: the probes (time limits, UTF-16 `wsl.exe` output, "never start WSL", Docker error
+  mapping, masking of URL passwords) are self-contained and reusable by other tools, and must not grow the
+  Event Viewer tool's own code. Read-only: nothing is started, changed or uploaded; `docker inspect`, Docker
+  `config.json`, environment variables and `docker desktop diagnose --upload` are never used.
+- `components/compat.json`, `components/manifest.json`, README catalogue, "Local AI stack evidence" section and
+  Sources updated; `tools/Test-ToolkitComponents.ps1` 1.6.0 tests the decoder, the cleaner and the
+  snapshot's skip, SYSTEM and not-installed paths.
+
 ## [1.9.2] - 2026-12-02
 
 ### Fixed

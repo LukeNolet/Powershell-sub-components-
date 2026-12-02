@@ -1,5 +1,5 @@
 # Component : tools/Test-ToolkitComponents.ps1
-# Version   : 1.5.0
+# Version   : 1.6.0
 # Requires  : Windows PowerShell 5.1 (32-bit or 64-bit) or PowerShell 7.x, Windows
 # Purpose   : Windows-side behaviour tests for the shared components in this
 #             repository. Read-only: nothing is changed on the runner except
@@ -363,6 +363,25 @@ if ($el.IsAdmin) { Assert-True ($ai.Count -eq 0) 'Admin Recommended adds nothing
 else { Assert-True (($ai.Count -eq 1) -and ($ai[0].Status -eq 'Warn') -and ($ai[0].Detail -match 'check A, check B') -and $da.Ok) 'Admin Recommended warns, lists what is skipped and still passes' }
 $dr = Test-ToolkitDependencies -ToolName 'Admin test' -Admin Required -IncludePowerShell7Advice $false
 if ($el.IsAdmin) { Assert-True $dr.Ok 'Admin Required passes when elevated' } else { Assert-True ((-not $dr.Ok) -and ($dr.Items | Where-Object { $_.Name -eq 'Administrator' -and $_.Status -eq 'Block' })) 'Admin Required blocks when not elevated' }
+
+# --- Toolkit-LocalAiStack ---
+$gb = @(Get-ToolkitGpuBugcheckInfo -Text 'The bugcheck was: 0x00000117 (0x1). Also 0x142 and 0x1412.')
+Assert-True (($gb.Count -eq 2) -and ($gb[0].Code -eq '0x117') -and ($gb[1].Code -eq '0x142')) 'Get-ToolkitGpuBugcheckInfo finds 0x117 and 0x142, not 0x1412'
+Assert-True ((@(Get-ToolkitGpuBugcheckInfo -Text '')).Count -eq 0) 'Get-ToolkitGpuBugcheckInfo: empty text gives no rows'
+Assert-True ((@(Get-ToolkitLocalAiEventChannels | Where-Object { $_.Channel -like 'Microsoft-Windows-Hyper-V-*' -or $_.Channel -like 'Microsoft-Windows-DxgKrnl-*' }).Count) -ge 6) 'Get-ToolkitLocalAiEventChannels lists the Hyper-V and DxgKrnl channels'
+$clean = @(ConvertTo-ToolkitLocalAiCleanLines -Lines @(([string][char]0xFEFF + 'W' + [char]0 + 'S' + [char]0 + 'L'), 'HTTP Proxy: http://user:secret@proxy.example:3128'))
+Assert-True (($clean[0] -eq 'WSL') -and ($clean[1] -notmatch 'secret') -and ($clean[1] -match '\*\*\*') ) 'ConvertTo-ToolkitLocalAiCleanLines strips NUL and BOM and masks URL passwords'
+$pres = Test-ToolkitLocalAiPresence
+Assert-True (($pres.Any -is [bool]) -and ($pres.Nvidia -is [bool]) -and ($pres.Wsl -is [bool]) -and ($pres.Docker -is [bool])) ('Test-ToolkitLocalAiPresence: NVIDIA=' + $pres.Nvidia + ' WSL=' + $pres.Wsl + ' Docker=' + $pres.Docker)
+$laSkip = Invoke-ToolkitLocalAiSnapshot -Skip Nvidia, Wsl, Docker, Registry
+Assert-True ((@($laSkip.Items).Count -eq 4) -and (@($laSkip.Items | Where-Object { $_.Status -ne 'skipped' }).Count -eq 0)) 'Invoke-ToolkitLocalAiSnapshot -Skip: every group is one skipped row and nothing runs'
+$laDir = Join-Path $env:TEMP ('tk_localai_' + [guid]::NewGuid().ToString('N'))
+$la = Invoke-ToolkitLocalAiSnapshot -OutDir $laDir -TimeoutSec 8 -TotalTimeoutSec 60 -LogTail 50
+$validLa = @('ok', 'not-installed', 'not-running', 'needs-admin', 'needs-user', 'needs-system', 'timed-out', 'not-applicable', 'skipped', 'failed')
+Assert-True ((@($la.Items).Count -ge 3) -and (@($la.Items | Where-Object { $validLa -notcontains $_.Status }).Count -eq 0)) ('Invoke-ToolkitLocalAiSnapshot: ' + @($la.Items).Count + ' row(s), all with a known status, nothing started or changed')
+Assert-True ((@($la.Items | Where-Object { $_.Name -like 'docker logs*' -and $_.Status -notin @('skipped', 'not-installed') }).Count -eq 0) -or (@($la.Items | Where-Object { $_.Name -like 'docker logs*' }).Count -eq 0)) 'Container logs are not read without -IncludeDockerLogs'
+Assert-True ((@(Format-ToolkitLocalAiText -Result $la)).Count -ge 3) 'Format-ToolkitLocalAiText returns report lines'
+if (Test-Path -LiteralPath $laDir) { Remove-Item -LiteralPath $laDir -Recurse -Force -ErrorAction SilentlyContinue }
 
 # --- manifest: every component is described ---
 $mf = Join-Path $RepoRoot 'components\manifest.json'
