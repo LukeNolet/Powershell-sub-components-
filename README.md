@@ -17,11 +17,13 @@ also holds the diagnostic building blocks a new tool would otherwise rewrite: co
 with a time limit, Windows error-code names, registry reads that say why a key is
 empty, `dsregcmd /status` parsing, service, scheduled task, Store app, TPM, time and
 component store state, network reachability tests, event recency labels, read-only
-Microsoft Graph requests, and report sanitizing and evidence packaging. Everything runs
+Microsoft Graph requests, and report sanitizing and evidence packaging. Since 1.8.0 an
+elevated or SYSTEM tool can also run a chosen command as the signed-in user, not
+elevated, and get its output back. Everything runs
 on Windows PowerShell 5.1 (32-bit and 64-bit) and PowerShell 7, and is checked on every
 pull request on GitHub's Windows runners.
 
-AI assistants: read [`GEMINI.md`](GEMINI.md) first. Which tool helper maps to which
+Which tool helper maps to which
 component: [`docs/UNIFORMITY.md`](docs/UNIFORMITY.md). How tools are split into shared
 components, tool modules and launchers, so a later host (Event Viewer running the Intune
 diagnostics) or an all-in-one script can reuse them, the per-tool audit, fit warnings
@@ -65,6 +67,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `core/Toolkit-BoundedCommand.ps1` | 1.1.0 | `Invoke-ToolkitBoundedCommand` | none |
 | `core/Toolkit-CollectionStep.ps1` | 1.0.0 | `Invoke-ToolkitCollectionStep`, `New-ToolkitCoverage`, `Get-ToolkitRightsCheck`, `Add-ToolkitCoverageNote`, `Get-ToolkitCoverageSummary`, `Format-ToolkitCoverageText` | none (takes an ExecutionContext object) |
 | `core/Toolkit-ExecutionContext.ps1` | 1.0.0 | `Get-ToolkitExecutionContext` | SafeHelpers, BoundedCommand |
+| `core/Toolkit-RunAsUser.ps1` | 1.0.0 | `Get-ToolkitSignedInUser`, `Invoke-ToolkitAsSignedInUser`, `Invoke-ToolkitCommandInContext`, `ConvertTo-ToolkitCmdWrappedCommandLine`, `ConvertFrom-ToolkitCapturedBytes` | BoundedCommand (only for `-Method Direct` and `-RunAs Current`) |
 | `core/Toolkit-HResult.ps1` | 1.0.0 | `ConvertTo-ToolkitHResult`, `Get-ToolkitHResultsFromText`, `Get-ToolkitHResultInfo`, `Format-ToolkitHResultList` | none |
 | `core/Toolkit-RegistrySnapshot.ps1` | 1.0.0 | `Get-ToolkitRegistrySnapshot` | RegistryTree |
 | `core/Toolkit-RegistryTree.ps1` | 1.0.0 | `Get-ToolkitRegistryKeyState`, `Get-ToolkitRegistryTree`, `Open-ToolkitRegistryKeyChecked`, `Get-ToolkitDictValue`, `Test-ToolkitGuid`, `ConvertTo-ToolkitGuidKey` | SafeHelpers |
@@ -195,6 +198,104 @@ Each folder README explains its functions: [`core/`](components/core/README.md),
 [`security/`](components/security/README.md), [`system/`](components/system/README.md),
 [`mdm/`](components/mdm/README.md).
 
+## Run a command as the signed-in user, not elevated (1.8.0)
+
+Tools run elevated or as SYSTEM, but some answers only exist in the signed-in user's
+own, non-elevated context: the user half of `dsregcmd /status` (`AzureAdPrt`,
+`WorkplaceJoined`, NGC/Hello state), WAM and token state, `HKCU`, the user certificate
+store and per-user Store apps. An elevated session sees the administrator's view, and
+SYSTEM (Intune, ScreenConnect, PsExec `-s`) sees no user at all.
+`core/Toolkit-RunAsUser.ps1` runs **one chosen command** as that user and hands back
+its output and exit code. It is opt-in per command: everything else keeps running
+elevated as before.
+
+Why a new component instead of extending one: no existing component starts a process
+under another token, and keeping it separate means tools that never need the user
+context do not carry the native helper.
+
+```powershell
+$who = Get-ToolkitSignedInUser      # Found, Account (DOMAIN\user or AzureAD\user), Sid, SessionId,
+                                    # State Active | Disconnected, IsConsole, Disconnected,
+                                    # Sessions[], Reason
+$r = Invoke-ToolkitAsSignedInUser -FilePath 'dsregcmd.exe' -Arguments '/status' -TimeoutSeconds 60
+                                    # Status Completed | TimedOut | NoSignedInUser | Unavailable |
+                                    #        Failed | Refused
+                                    # Ran, Method, MethodsTried[], Command, User, UserSid, SessionId,
+                                    # TokenElevated, ExitCode, Output[], ErrorText, TimedOut,
+                                    # DurationSeconds, Reason, CleanupComplete
+$c = Invoke-ToolkitAsSignedInUser -ScriptText 'Get-ChildItem Cert:\CurrentUser\My | Select-Object Subject, NotAfter | ConvertTo-Json'
+$x = Invoke-ToolkitCommandInContext -FilePath 'whoami.exe' -Arguments '/upn' -RunAs SignedInUser   # or -RunAs Current
+```
+
+`Invoke-ToolkitCommandInContext` is the opt-in switch: a tool keeps one list of commands
+and sets `-RunAs SignedInUser` only on the ones that must not run as admin. `-RunAs
+Current` runs the command through `Invoke-ToolkitBoundedCommand` and returns the same
+fields, so the caller reads the result the same way either way.
+
+**With `Toolkit-CollectionStep`**: a step that needs the user's context (`Requires 'User'`
+or `'UserForFull'`) is skipped when the tool runs as SYSTEM. Put the user-context
+command inside the step's script block with `Invoke-ToolkitCommandInContext -RunAs
+SignedInUser`, and the step can still collect it from SYSTEM (or from an elevated
+session) and only reports `NoSignedInUser` in its reason when nobody is signed in.
+
+**How it picks a method** (`-Method Auto`, the default; any one can be forced):
+
+| Caller | First choice | Fallback |
+| --- | --- | --- |
+| SYSTEM (Intune, ScreenConnect, PsExec `-s`) | `UserToken`: `WTSQueryUserToken` for the user's session, then `CreateProcessAsUserW` with no window | `ScheduledTask` |
+| Elevated administrator at the desk (also over-the-shoulder elevation) | `ShellToken`: the token of Explorer on this desktop (`GetShellWindow`), then `CreateProcessWithTokenW`, hidden | `ScheduledTask` |
+| Not elevated | `Direct`: runs it with `Invoke-ToolkitBoundedCommand`, it is already the right context | none |
+
+`ScheduledTask` registers a one-off task with no trigger, `LogonType InteractiveToken`
+and `RunLevel LeastPrivilege` (Task Scheduler COM API, so it works the same in 5.1, 7 and
+32-bit PowerShell), runs it, waits and deletes it. A console window can flash on the
+user's screen with this method, so `-NoScheduledTaskFallback` turns it off.
+`MethodsTried` records every method and why it failed, for example
+`ShellToken: failed, no Explorer shell on this desktop`.
+
+**Parameters**: `-FilePath` and `-Arguments`, or `-ScriptText` (Windows PowerShell 5.1
+code; the script is written to a file the user can only read and is run through
+`[ScriptBlock]::Create`, so the execution policy does not block it, and its output is
+UTF-8); `-TimeoutSeconds` 1 to 3600 (default 60); `-Method`; `-NoScheduledTaskFallback`;
+`-RequireNonElevated`; `-SessionId` to pick a session; `-WorkingDirectory` (default
+System32); `-WorkRoot` for the temp folder (default the caller's temp folder).
+
+**What it guarantees**
+
+- **Time limit**: the command runs in a job object that stops the whole process tree at
+  the limit (`Status TimedOut`, partial output kept). For `ScheduledTask` the task is
+  stopped. When the job cannot be assigned, `Reason` says only `cmd.exe` was stopped.
+- **Output and exit code**: stdout as `Output[]`, stderr as `ErrorText`, and the real
+  exit code. Output is decoded as UTF-16, UTF-8 or the OEM code page, whichever it is.
+- **No user signed in**: `Status NoSignedInUser` with a plain reason (for example a
+  remote session to a machine at the sign-in screen); nothing is started and nothing
+  throws. A disconnected session is used but noted in `Reason`.
+- **Not elevated**: `TokenElevated` reports whether the user's own token is elevated
+  (UAC off, or the built-in Administrator is signed in). The command still runs and
+  `Reason` says so; with `-RequireNonElevated` the output is discarded and `Status` is
+  `Refused`. `ScheduledTask` cannot read the token, so `TokenElevated` is empty there.
+- **Clean temp files**: output goes through `cmd.exe /d /s /c` redirection into two
+  pre-created files in a fresh `TkRunAsUser-<guid>` folder. Only the caller, SYSTEM and
+  Administrators have full access; the user may only write those two files and read the
+  script file. The files and folder are deleted afterwards without a recursive delete;
+  `CleanupComplete` is `$false` if anything was left, and so is a scheduled task that
+  could not be deleted.
+- **32-bit PowerShell**: starts the 64-bit `cmd.exe` through `Sysnative`, so
+  `dsregcmd.exe` and other 64-bit-only tools are found.
+- **Constrained Language Mode**: returns `Unavailable` (the native helper needs
+  `Add-Type`).
+
+**Limits**: an argument containing `"`, `%` or a line break is refused (`cmd.exe`
+cannot pass it safely); the command line must fit `cmd.exe` (8191 characters) and, for
+`ShellToken`, `CreateProcessWithTokenW` (1024 characters, otherwise `ShellToken` is
+skipped and the fallback is used). Intended for read-only commands: this component does
+not ask for a typed confirmation.
+
+**Methods considered and not used**: `runas /trustlevel` only restricts the caller's
+own token, so from SYSTEM it can never become the signed-in user. Starting a child with
+Explorer as its parent (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) does inherit Explorer's
+token, but security software flags parent-process spoofing.
+
 ## Running indicator and progress (no Write-Progress)
 
 `console/Toolkit-Activity.ps1` replaces `Write-Progress`. It gives four signals that
@@ -233,7 +334,7 @@ after a day). In non-interactive runs a "still running" line is written every
 60 seconds instead of the live line. For PowerShell work without a program, call
 `Write-ToolkitActivityStatus -Text 'Reading System log' -Percent 40` inside the loop.
 
-## Logging: script folder only, very verbose, silent in the terminal (1.8.0)
+## Logging: script folder only, very verbose, silent in the terminal (1.9.0)
 
 `Toolkit-Log.ps1` 1.1.0 writes two files per run into `logs\` next to the script, and
 nothing else is printed for them: a debug log (`<prefix>-<timestamp>.log`) and a
@@ -248,7 +349,7 @@ dependency report says so; it never writes elsewhere. Components that trace chec
 `Test-Path Function:\Write-ToolkitTrace`, so they still work in a tool without logging.
 Add `logs/` to each tool repository's `.gitignore`.
 
-## Admin awareness (1.8.0)
+## Admin awareness (1.9.0)
 
 `Test-ToolkitDependencies -Admin None|Recommended|Required` (and `-AdminOnlyChecks`,
 the list of checks that are skipped or partial without elevation) makes every tool say
@@ -258,7 +359,7 @@ and lists what will be partial, None stays silent. `Get-ToolkitElevationState` r
 `IsSystem`, and the result carries it as `Elevation`. The component's `admin` value in
 the manifest uses the same words plus `system` and `user`.
 
-## Building a new script from components (1.8.0)
+## Building a new script from components (1.9.0)
 
 ```
 node tools/assemble-tool.mjs list --admin none            # what exists, ranges, admin need
@@ -285,7 +386,7 @@ manifest is out of date. `Test-ToolkitSyntax.ps1` is the matching static check: 
 fails on PowerShell 7-only syntax (ternary, `&&`, `??`, `?.`, `-Parallel`) in anything
 that must run on Windows PowerShell 5.1.
 
-## Faster terminal handover (1.8.0)
+## Faster terminal handover (1.9.0)
 
 The launcher looks for Windows Terminal once. When UAC is needed it opens an elevated
 `wt.exe` directly, so there is one window hop fewer; without Windows Terminal it falls
@@ -461,6 +562,15 @@ pauses. A clean exit deletes the file.
 - [PowerShell Support Lifecycle](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-support-lifecycle) - Microsoft Learn: 7.6 LTS supported to 14 November 2028, 7.4 and 7.5 to 10 November 2026, Windows PowerShell 5.1 released with Windows 10 1607 and Windows Server 2016, used by `core/Toolkit-DependencyCheck.ps1`.
 - [Differences between Windows PowerShell 5.1 and PowerShell 7.x](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/differences-from-windows-powershell) - Microsoft Learn: cmdlets and modules missing from PowerShell 7 (`Get-WmiObject`, `*-EventLog`, LocalAccounts), why `-Commands` can block under PowerShell 7 and `/ForcePS5` is the action.
 - [Invoke-MgGraphRequest](https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.authentication/invoke-mggraphrequest?view=graph-powershell-1.0) - Microsoft Learn: the read-only GET in `cloud/Toolkit-GraphRequest.ps1`.
+- [WTSQueryUserToken function](https://learn.microsoft.com/en-us/windows/win32/api/wtsapi32/nf-wtsapi32-wtsqueryusertoken) - Microsoft Learn: the signed-in user's token, callable only from LocalSystem with `SE_TCB_NAME`, used by the `UserToken` method in `core/Toolkit-RunAsUser.ps1`.
+- [CreateProcessAsUserW function](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessasuserw) - Microsoft Learn: `winsta0\default`, the environment block, and handles that cannot be inherited across sessions (why output goes through files), in `core/Toolkit-RunAsUser.ps1`.
+- [CreateProcessWithTokenW function](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithtokenw) - Microsoft Learn: `SE_IMPERSONATE_NAME`, the token access rights, and standard handles copied without validation, for the `ShellToken` method in `core/Toolkit-RunAsUser.ps1`.
+- [CreateEnvironmentBlock function](https://learn.microsoft.com/en-us/windows/win32/api/userenv/nf-userenv-createenvironmentblock) - Microsoft Learn: the user's environment variables for the started command in `core/Toolkit-RunAsUser.ps1`.
+- [GetShellWindow function](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getshellwindow) - Microsoft Learn: finds the Explorer shell whose token `ShellToken` uses; `NULL` when no shell runs.
+- [Principal.LogonType property](https://learn.microsoft.com/en-us/windows/win32/taskschd/principal-logontype) - Microsoft Learn: `TASK_LOGON_INTERACTIVE_TOKEN` runs only in an existing interactive session, used by the `ScheduledTask` method.
+- [Principal.RunLevel property](https://learn.microsoft.com/en-us/windows/win32/taskschd/principal-runlevel) - Microsoft Learn: `TASK_RUNLEVEL_LUA` (least privilege) for the `ScheduledTask` method.
+- [UpdateProcThreadAttribute function](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute) - Microsoft Learn: `PROC_THREAD_ATTRIBUTE_PARENT_PROCESS` inherits the parent's token; considered and not used by `core/Toolkit-RunAsUser.ps1`.
+- [Bypass traverse checking](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/bypass-traverse-checking) - Microsoft Learn: held by Users and Everyone by default, so the user can open the output files in the caller's temp folder by full path.
 
 - [Troubleshoot domain controller location issues in Windows](https://learn.microsoft.com/en-US/troubleshoot/windows-server/identity/how-domain-controllers-are-located) - Microsoft Learn: a client finds its domain controller through DNS SRV records; the DC locator SRV lookup in `identity/Toolkit-DomainHealth.ps1`.
 - [Resolve-DnsName](https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname?view=windowsserver2025-ps) - Microsoft Learn: `-Type SRV`, used for `_ldap._tcp.dc._msdcs.<domain>` in `identity/Toolkit-DomainHealth.ps1`.

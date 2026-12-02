@@ -43,8 +43,15 @@ PowerShell, but these helpers give the right answer either way.
 
 `Toolkit-CollectionStep.ps1` (above) is also new in 1.7.0.
 
+## Added in 1.8.0
+
+| File | Version | Functions | In short |
+| --- | --- | --- | --- |
+| `Toolkit-RunAsUser.ps1` | 1.0.0 | `Get-ToolkitSignedInUser`, `Invoke-ToolkitAsSignedInUser`, `Invoke-ToolkitCommandInContext`, `ConvertTo-ToolkitCmdWrappedCommandLine`, `ConvertFrom-ToolkitCapturedBytes` | Runs one chosen command (an `.exe` or a short PowerShell script) as the signed-in user, **not elevated**, from an elevated or SYSTEM script, and returns `Status`, `Output`, `ErrorText`, `ExitCode`, `TimedOut`, the method used and every method tried. SYSTEM uses the session's user token (`WTSQueryUserToken`), an elevated admin uses Explorer's token, both fall back to a one-off scheduled task; a non-elevated caller runs it directly. Time limit through a job object, temp files only the user may write and that are always removed, `NoSignedInUser` instead of an error when nobody is signed in. Opt in per command with `Invoke-ToolkitCommandInContext -RunAs SignedInUser`. Full description: [`README.md`](../../README.md#run-a-command-as-the-signed-in-user-not-elevated-180). |
+
 ## Changes
 
+- 1.8.0: RunAsUser added (asked for by the owner; first consumer the Intune MDM diagnostic tool).
 - 1.7.0: CollectionStep and RegistrySnapshot added (from the Intune MDM diagnostic tool).
 - 1.6.0: DependencyCheck added (asked for by the owner for all six tools).
 - 1.4.0: BoundedCommand, HResult, RegistryTree and ExecutionContext added (from the Intune MDM diagnostic tool).
@@ -53,4 +60,4 @@ PowerShell, but these helpers give the right answer either way.
 
 Details: [`CHANGELOG.md`](../../CHANGELOG.md).
 
-1.8.0: `Toolkit-SafeHelpers` 1.2.0, `Toolkit-BoundedCommand` 1.1.0 and `Toolkit-DependencyCheck` 1.1.0 write trace lines to the debug log when `Write-ToolkitTrace` exists; the dependency check adds `-Admin`, `-AdminOnlyChecks` and `Get-ToolkitElevationState` (see the main README).
+1.9.0: `Toolkit-SafeHelpers` 1.2.0, `Toolkit-BoundedCommand` 1.1.0 and `Toolkit-DependencyCheck` 1.1.0 write trace lines to the debug log when `Write-ToolkitTrace` exists; the dependency check adds `-Admin`, `-AdminOnlyChecks` and `Get-ToolkitElevationState` (see the main README).

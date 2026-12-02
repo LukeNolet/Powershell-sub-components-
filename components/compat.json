@@ -3,6 +3,7 @@
   "defaults": { "powershell": { "min": "5.1", "max": "7.x" }, "windows": { "minBuild": 10240, "maxBuild": null }, "admin": "none", "architectures": ["x64", "x86", "arm64"] },
   "components": {
     "Toolkit-DependencyCheck": { "powershell": { "min": "5.0" }, "notes": "Runs first, so it only uses constructs from Windows PowerShell 5.0." },
+    "Toolkit-RunAsUser": { "admin": "recommended", "notes": "Meant to be started elevated or as SYSTEM to run one command as the signed-in user, not elevated; a standard-user session can only run the command as itself." },
     "Toolkit-AppxState": { "admin": "recommended", "notes": "-AllUsers needs Administrator; without it only the current user's packages are listed." },
     "Toolkit-BitLockerStatus": { "admin": "recommended", "notes": "Protector detail needs Administrator." },
     "Toolkit-TpmStatus": { "admin": "recommended", "notes": "Get-Tpm needs Administrator; the registry and WMI fallbacks give a partial answer." },

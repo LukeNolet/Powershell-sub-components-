@@ -979,6 +979,48 @@
       "notes": "Some HKLM keys are readable only elevated; the state says AccessDenied instead of failing."
     },
     {
+      "name": "Toolkit-RunAsUser",
+      "path": "components/core/Toolkit-RunAsUser.ps1",
+      "group": "core",
+      "version": "1.0.0",
+      "purpose": "Run ONE chosen command as the signed-in user, NOT elevated, from an elevated or SYSTEM script, and get its output and exit code back. Get-ToolkitSignedInUser",
+      "dependsOn": [
+        "Toolkit-BoundedCommand"
+      ],
+      "optionalDependsOn": [],
+      "functions": [
+        "ConvertTo-ToolkitCmdWrappedCommandLine",
+        "ConvertFrom-ToolkitCapturedBytes",
+        "Get-ToolkitRunAsUserCallerKind",
+        "Initialize-ToolkitRunAsUserNative",
+        "Get-ToolkitSignedInUser",
+        "New-ToolkitRunAsUserWorkFolder",
+        "Remove-ToolkitRunAsUserWorkFolder",
+        "Stop-ToolkitRunAsUserProcessTree",
+        "Read-ToolkitRunAsUserFile",
+        "Format-ToolkitXmlText",
+        "Invoke-ToolkitRunAsUserScheduledTask",
+        "Get-ToolkitRunAsUserScriptArguments",
+        "Invoke-ToolkitAsSignedInUser",
+        "Invoke-ToolkitCommandInContext"
+      ],
+      "powershell": {
+        "min": "5.1",
+        "max": "7.x"
+      },
+      "windows": {
+        "minBuild": 10240,
+        "maxBuild": null
+      },
+      "architectures": [
+        "x64",
+        "x86",
+        "arm64"
+      ],
+      "admin": "recommended",
+      "notes": "Meant to be started elevated or as SYSTEM to run one command as the signed-in user, not elevated; a standard-user session can only run the command as itself."
+    },
+    {
       "name": "Toolkit-SafeHelpers",
       "path": "components/core/Toolkit-SafeHelpers.ps1",
       "group": "core",

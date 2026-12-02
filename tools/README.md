@@ -94,13 +94,13 @@ prompt path itself cannot be exercised in CI; it is covered by the static checks
 3. Every tracked `.ps1` / `.psm1` parses with no errors.
 4. `smokeRun` entries return their expected exit code.
 
-## Test-ToolkitSyntax.ps1 (vendored, 1.8.0)
+## Test-ToolkitSyntax.ps1 (vendored, 1.9.0)
 
 Parses every tracked `.ps1` and the payload of every `.cmd` and fails on parse errors and
 on PowerShell 7-only syntax (ternary, `&&`/`||` chains, `??`, `?.`, `-Parallel`, `clean`),
 which Windows PowerShell 5.1 cannot run. Run under PowerShell 7: `pwsh -NoProfile -File tools/Test-ToolkitSyntax.ps1`.
 
-## build-manifest.mjs and assemble-tool.mjs (this repository only, 1.8.0)
+## build-manifest.mjs and assemble-tool.mjs (this repository only, 1.9.0)
 
 `build-manifest.mjs` writes `components/manifest.json` from the component headers and
 `components/compat.json` (`--check` fails CI when stale). `assemble-tool.mjs` has `list`,

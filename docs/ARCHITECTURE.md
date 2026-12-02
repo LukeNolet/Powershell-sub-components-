@@ -191,7 +191,7 @@ still not built: enrollment records stay in the Intune tool for now.
 | `system/Toolkit-RegistryChangeRecord.ps1` | Make a registry change with a marker that records the old value, and undo it later (also after a failure) | Audit Mode Store lock (`Set-StoreAutoDownloadLock` / marker), Secure Boot `AvailableUpdates` staging |
 | `core/Toolkit-ModuleHost.ps1` | Run a list of module `Checks` entries inside one session with a menu and `/Run:` switch | The all-in-one script and Event Viewer hosting Intune; build only when one of them is started |
 
-## Fast build and compatibility (1.8.0)
+## Fast build and compatibility (1.9.0)
 
 New scripts start from `node tools/assemble-tool.mjs new ...` and grow with `add`;
 `components/manifest.json` (generated from headers and `components/compat.json`) is the

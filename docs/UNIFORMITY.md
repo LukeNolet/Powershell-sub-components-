@@ -59,6 +59,7 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | `mdm/Toolkit-CoManagement.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
 | `mdm/Toolkit-MdmWmiBridge.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
 | `security/Toolkit-DefenderFirewall.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
+| `core/Toolkit-RunAsUser.ps1` | no | no | no | no | no | planned (first consumer) |
 
 ## Why 1.4.0 added eighteen components at once
 
@@ -97,6 +98,17 @@ question or classifies; each returns an object. A host script wraps each call in
 `Invoke-ToolkitCollectionStep` with the rights it needs and decides what to show. The
 Intune tool keeps only its classification rules, remediation plan and reports, so
 including these files in Event Viewer gives the same facts without copying code.
+## Why 1.8.0 added Toolkit-RunAsUser
+
+Requested for the Intune MDM Diagnostic: when it runs elevated or as SYSTEM (Intune,
+ScreenConnect), the user half of `dsregcmd /status`, WAM and token state, `HKCU` and the
+user certificate store are invisible or show the administrator's view. Any later
+diagnostic tool has the same gap (the Event Viewer build that hosts the Intune checks,
+a Windows Hello or Office sign-in diagnostic), and no existing component starts a
+process under another token, so it is a shared component rather than tool code. It is
+separate from `core/Toolkit-BoundedCommand.ps1` so tools that never need the user
+context do not carry its native helper. Each tool opts in per command with
+`Invoke-ToolkitCommandInContext -RunAs SignedInUser`.
 
 ## Local helpers that stay, and why
 
