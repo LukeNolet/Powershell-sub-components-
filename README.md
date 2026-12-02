@@ -63,19 +63,28 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `core/Toolkit-SafeHelpers.ps1` | 1.1.0 | `Get-ToolkitSafeProperty`, `Get-ToolkitItemCount`, `Invoke-ToolkitNativeCommand`, `Test-ToolkitAdministrator`, `Test-ToolkitInteractiveSession`, `Get-ToolkitRegValue`, `Get-ToolkitRegistryItem`, `Test-ToolkitRegistryKey` | none |
 | `core/Toolkit-DependencyCheck.ps1` | 1.0.0 | `Test-ToolkitDependencies`, `Get-ToolkitPowerShell7Status`, `Write-ToolkitDependencyReport` | none |
 | `core/Toolkit-BoundedCommand.ps1` | 1.0.0 | `Invoke-ToolkitBoundedCommand` | none |
+| `core/Toolkit-CollectionStep.ps1` | 1.0.0 | `Invoke-ToolkitCollectionStep`, `New-ToolkitCoverage`, `Get-ToolkitRightsCheck`, `Add-ToolkitCoverageNote`, `Get-ToolkitCoverageSummary`, `Format-ToolkitCoverageText` | none (takes an ExecutionContext object) |
 | `core/Toolkit-ExecutionContext.ps1` | 1.0.0 | `Get-ToolkitExecutionContext` | SafeHelpers, BoundedCommand |
 | `core/Toolkit-HResult.ps1` | 1.0.0 | `ConvertTo-ToolkitHResult`, `Get-ToolkitHResultsFromText`, `Get-ToolkitHResultInfo`, `Format-ToolkitHResultList` | none |
+| `core/Toolkit-RegistrySnapshot.ps1` | 1.0.0 | `Get-ToolkitRegistrySnapshot` | RegistryTree |
 | `core/Toolkit-RegistryTree.ps1` | 1.0.0 | `Get-ToolkitRegistryKeyState`, `Get-ToolkitRegistryTree`, `Open-ToolkitRegistryKeyChecked`, `Get-ToolkitDictValue`, `Test-ToolkitGuid`, `ConvertTo-ToolkitGuidKey` | SafeHelpers |
 | `events/Toolkit-EventRecency.ps1` | 1.0.0 | `Get-ToolkitRecencyStatus`, `Test-ToolkitCurrentStatus`, `Get-ToolkitEventSignatures`, `Get-ToolkitEventChannelList` | none |
 | `identity/Toolkit-Dsregcmd.ps1` | 1.0.0 | `Get-ToolkitDsregStatus`, `ConvertFrom-ToolkitDsregOutput`, `Resolve-ToolkitJoinType`, `Get-ToolkitDsregField` | BoundedCommand, RegistryTree, ExecutionContext |
+| `identity/Toolkit-DomainHealth.ps1` | 1.0.0 | `Get-ToolkitDomainHealth`, `Get-ToolkitGroupPolicyHealth` | BoundedCommand, Dsregcmd, EndpointTest |
+| `identity/Toolkit-EntraJoinState.ps1` | 1.0.0 | `Get-ToolkitDeviceJoinProfile`, `Get-ToolkitJoinProfileFamily`, `Get-ToolkitEntraJoinRegistry`, `Get-ToolkitWorkAccounts`, `$script:ToolkitJoinProfiles` | SafeHelpers, RegistryTree, RegistrySnapshot, Dsregcmd |
 | `io/Toolkit-EvidenceFolder.ps1` | 1.0.0 | `Set-ToolkitAdminOnlyAcl`, `New-ToolkitZipFromFolder` | none |
 | `io/Toolkit-OutputDir.ps1` | 1.0.1 | `Resolve-ToolkitWritableDir` | none |
 | `io/Toolkit-Sanitize.ps1` | 1.0.0 | `New-ToolkitSanitizer`, `ConvertTo-ToolkitSanitizedText`, `Get-ToolkitSanitizerToken`, `Export-ToolkitSanitizedCopy` | none |
 | `logging/Toolkit-Log.ps1` | 1.0.1 | `Initialize-ToolkitLog`, `Write-ToolkitLog`, `Write-ToolkitDebugOnly`, `Stop-ToolkitLog` | none |
+| `mdm/Toolkit-CoManagement.ps1` | 1.0.0 | `Get-ToolkitCoManagementState` | SafeHelpers, ServiceState |
+| `mdm/Toolkit-IntuneAppState.ps1` | 1.0.0 | `Get-ToolkitIntuneExtensionState`, `Get-ToolkitMsiLobState` | SafeHelpers, HResult, RegistryTree, RegistrySnapshot |
+| `mdm/Toolkit-MdmPolicyState.ps1` | 1.0.0 | `Get-ToolkitMdmPolicyState` | RegistryTree |
+| `mdm/Toolkit-MdmWmiBridge.ps1` | 1.0.0 | `Get-ToolkitMdmWmiBridge` | none (needs SYSTEM at run time) |
 | `network/Toolkit-EndpointTest.ps1` | 1.0.0 | `Test-ToolkitTcpPort`, `Test-ToolkitTlsHandshake`, `Test-ToolkitHttpReachability`, `Get-ToolkitProxyConfiguration` | BoundedCommand, RegistryTree |
 | `secureboot/Toolkit-SecureBootStatus.ps1` | 1.0.1 | `Get-ToolkitSecureBootState` | none |
 | `security/Toolkit-BitLockerStatus.ps1` | 1.1.1 | `Get-ToolkitBitLockerState`, `Resolve-ToolkitBitLockerProtection` | none |
 | `security/Toolkit-CertificateKey.ps1` | 1.0.0 | `Test-ToolkitPrivateKeyAccess` | none |
+| `security/Toolkit-DefenderFirewall.ps1` | 1.0.0 | `Get-ToolkitDefenderFirewallState` | SafeHelpers |
 | `security/Toolkit-LocalAdmins.ps1` | 1.0.0 | `Get-ToolkitLocalAdministrators` | none |
 | `system/Toolkit-ComponentHealth.ps1` | 1.0.0 | `ConvertFrom-ToolkitDismCheckHealth`, `ConvertFrom-ToolkitSfcVerify`, `Get-ToolkitCbsSummary`, `Get-ToolkitFileSignatureInfo` | none |
 | `system/Toolkit-MemoryCheck.ps1` | 1.0.1 | `Get-ToolkitMemoryStatus`, `Test-ToolkitFreeMemory` | none |
@@ -87,6 +96,7 @@ Each folder has its own README with a plain explanation: [`components/`](compone
 | `system/Toolkit-TimeSync.ps1` | 1.0.0 | `Get-ToolkitTimeSync` | BoundedCommand |
 | `system/Toolkit-TpmStatus.ps1` | 1.0.0 | `Get-ToolkitTpmStatus` | SafeHelpers |
 | `system/Toolkit-UpdateHistory.ps1` | 1.0.1 | `Get-ToolkitUpdateTimeline`, `Get-ToolkitUpdateKind` | SafeHelpers |
+| `system/Toolkit-WindowsEdition.ps1` | 1.0.0 | `Get-ToolkitWindowsEdition` | SafeHelpers |
 
 The `.cmd` launcher template (admin check, UAC, Windows Terminal handoff, payload
 loader, crash-safe scroll restore) and the verify tooling live in `launcher/` and
@@ -142,13 +152,48 @@ $tls = Test-ToolkitTlsHandshake -HostName 'enrollment.manage.microsoft.com'
 $sig = Get-ToolkitEventSignatures -Rows $rows             # Status ONGOING | RECENT | QUIET | HISTORICAL | NEW
 $san = New-ToolkitSanitizer -Literals @($env:COMPUTERNAME)
 Export-ToolkitSanitizedCopy -SourceDir $runDir -DestDir ($runDir + '_Sanitized') -Sanitizer $san
+
+# Run a step only where the session has the rights; record what was not collected (1.7.0)
+$cov = New-ToolkitCoverage
+$ime = Invoke-ToolkitCollectionStep -Coverage $cov -Name 'IME registry' -Requires AdminForFull -Context $ctx -ScriptBlock { Get-ToolkitRegistryTree -Path 'HKLM:\SOFTWARE\Microsoft\IntuneManagementExtension' }
+$wmi = Invoke-ToolkitCollectionStep -Coverage $cov -Name 'MDM WMI bridge' -Requires System -Context $ctx -ScriptBlock { Get-CimInstance -Namespace 'root\cimv2\mdm\dmmap' -ClassName MDM_DevDetail_Ext01 }
+Format-ToolkitCoverageText -Coverage $cov   # Collected / Partial / Skipped / AccessDenied / Failed, and how to get the rest
+```
+
+## Device profile, domain and MDM inventory (1.7.0)
+
+Nine more read-only components from the Intune MDM diagnostic tool 1.1.0. Each one is
+self-contained (only the `Depends on` components above), so the Event Viewer tool or a
+future all-in-one script can include them unchanged and get the same device profile,
+domain health and MDM inventory. Wrap each call in `Invoke-ToolkitCollectionStep` so a
+session without the rights skips it or marks it Partial instead of failing.
+
+```powershell
+$prof = Get-ToolkitDeviceJoinProfile -Entra $dsr -Inventory $inv
+                                    # Profile EntraJoined | Hybrid | Domain | Workgroup, Reasons
+$fam  = Get-ToolkitJoinProfileFamily $prof.Profile         # Domain (Hybrid, Domain) or Intune
+$dom  = Get-ToolkitDomainHealth -Inventory $inv -Entra $dsr -OutputDir $runDir -IsAdmin $ctx.IsAdmin
+                                    # DcLocatorDns, BlockedDcPorts, SysvolReachable, SecureChannel, TimeOffsetSeconds
+$gp   = Get-ToolkitGroupPolicyHealth                       # GroupPolicy/Operational errors, last completed processing
+$ed   = Get-ToolkitWindowsEdition                          # EditionId, IsHome, EntraJoinSupported, LicenseStatus
+$pol  = Get-ToolkitMdmPolicyState                          # PolicyManager areas, MDMWinsOverGP, DisableRegistration
+$ime  = Get-ToolkitIntuneExtensionState -OutputDir $runDir -CopyLogs $false
+                                    # Win32 app and script results with named error codes
+$lob  = Get-ToolkitMsiLobState                             # MSI LOB apps: Status, LastError
+$cm   = Get-ToolkitCoManagementState                       # ConfigMgr client, site code, CoManagementHandler.log
+$wmi  = Invoke-ToolkitCollectionStep -Coverage $cov -Name 'MDM WMI bridge' -Requires System -Context $ctx -ScriptBlock { Get-ToolkitMdmWmiBridge }
+$sec  = Get-ToolkitDefenderFirewallState                   # Defender mode, real-time, tamper, signature age; firewall profiles
+$wa   = Invoke-ToolkitCollectionStep -Coverage $cov -Name 'Work accounts' -Requires User -Context $ctx -ScriptBlock { Get-ToolkitWorkAccounts }
+$snap = Get-ToolkitRegistrySnapshot -Path 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device' -MaxDepth 2
+                                    # Present, Rows (KeyPath, ValueName, ValueData), DeniedKeys
 ```
 
 Each folder README explains its functions: [`core/`](components/core/README.md),
 [`identity/`](components/identity/README.md), [`events/`](components/events/README.md),
 [`network/`](components/network/README.md), [`cloud/`](components/cloud/README.md),
 [`apps/`](components/apps/README.md), [`io/`](components/io/README.md),
-[`security/`](components/security/README.md), [`system/`](components/system/README.md).
+[`security/`](components/security/README.md), [`system/`](components/system/README.md),
+[`mdm/`](components/mdm/README.md).
 
 ## Running indicator and progress (no Write-Progress)
 
@@ -357,6 +402,26 @@ pauses. A clean exit deletes the file.
 - [PowerShell Support Lifecycle](https://learn.microsoft.com/en-us/powershell/scripting/install/powershell-support-lifecycle) - Microsoft Learn: 7.6 LTS supported to 14 November 2028, 7.4 and 7.5 to 10 November 2026, Windows PowerShell 5.1 released with Windows 10 1607 and Windows Server 2016, used by `core/Toolkit-DependencyCheck.ps1`.
 - [Differences between Windows PowerShell 5.1 and PowerShell 7.x](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/differences-from-windows-powershell) - Microsoft Learn: cmdlets and modules missing from PowerShell 7 (`Get-WmiObject`, `*-EventLog`, LocalAccounts), why `-Commands` can block under PowerShell 7 and `/ForcePS5` is the action.
 - [Invoke-MgGraphRequest](https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.authentication/invoke-mggraphrequest?view=graph-powershell-1.0) - Microsoft Learn: the read-only GET in `cloud/Toolkit-GraphRequest.ps1`.
+
+- [Troubleshoot domain controller location issues in Windows](https://learn.microsoft.com/en-US/troubleshoot/windows-server/identity/how-domain-controllers-are-located) - Microsoft Learn: a client finds its domain controller through DNS SRV records; the DC locator SRV lookup in `identity/Toolkit-DomainHealth.ps1`.
+- [Resolve-DnsName](https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname?view=windowsserver2025-ps) - Microsoft Learn: `-Type SRV`, used for `_ldap._tcp.dc._msdcs.<domain>` in `identity/Toolkit-DomainHealth.ps1`.
+- [Service overview and network port requirements for Windows](https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/service-overview-and-network-port-requirements) - Microsoft Learn: the Active Directory ports (DNS 53, Kerberos 88, RPC 135, LDAP 389, SMB 445, Global Catalog 3268) tested in `identity/Toolkit-DomainHealth.ps1`.
+- [Nltest](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/cc731935(v=ws.11)) - Microsoft Learn: `/dsgetdc`, `/dsgetsite` and `/sc_query`, read-only, in `identity/Toolkit-DomainHealth.ps1`.
+- [klist](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/klist) - Microsoft Learn: `-li` (logon ID, the documented example is `klist -li 0x3e7`) for the computer's own Kerberos tickets in `identity/Toolkit-DomainHealth.ps1`.
+- [Applying Group Policy troubleshooting guidance](https://learn.microsoft.com/en-us/troubleshoot/windows-server/group-policy/applying-group-policy-troubleshooting-guidance) - Microsoft Learn: the `Microsoft-Windows-GroupPolicy/Operational` log and SYSVOL access, read by `identity/Toolkit-DomainHealth.ps1`.
+- [Microsoft Entra joined devices](https://learn.microsoft.com/en-us/entra/identity/devices/concept-directory-join) - Microsoft Learn: Entra join works on every Windows 10 and 11 edition except Home; the EntraJoined profile and the Home check in `system/Toolkit-WindowsEdition.ps1`.
+- [Microsoft Entra hybrid joined devices](https://learn.microsoft.com/en-us/entra/identity/devices/concept-hybrid-join) - Microsoft Learn: joined to on-premises Active Directory and registered with Entra ID; the Hybrid profile in `identity/Toolkit-EntraJoinState.ps1`.
+- [Microsoft Entra registered devices](https://learn.microsoft.com/en-us/entra/identity/devices/concept-device-registration) - Microsoft Learn: registered (Workplace joined) work or school accounts, read by `Get-ToolkitWorkAccounts`.
+- [SoftwareLicensingProduct class](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/sppwmi/softwarelicensingproduct) - Microsoft Learn: `LicenseStatus` values 0 to 6 in `system/Toolkit-WindowsEdition.ps1`.
+- [Policy CSP - ControlPolicyConflict](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-controlpolicyconflict) - Microsoft Learn: `MDMWinsOverGP`, reported by `mdm/Toolkit-MdmPolicyState.ps1`.
+- [Mobile device enrollment](https://learn.microsoft.com/en-us/windows/client-management/mobile-device-enrollment) - Microsoft Learn: the Disable MDM Enrollment policy and its `DisableRegistration` value, read by `mdm/Toolkit-MdmPolicyState.ps1`.
+- [EnterpriseDesktopAppManagement CSP](https://learn.microsoft.com/en-us/windows/client-management/mdm/enterprisedesktopappmanagement-csp) - Microsoft Learn: MSI apps under `MSI/{ProductID}` with `Status` and `LastError`, read by `Get-ToolkitMsiLobState`.
+- [Troubleshoot Win32 App Issues](https://learn.microsoft.com/en-us/intune/app-management/deployment/troubleshoot-win32) - Microsoft Learn: the Intune Management Extension log folder and `IntuneManagementExtension.log` / `AppWorkload.log`, read by `Get-ToolkitIntuneExtensionState`.
+- [Intune Management Extension for Windows](https://learn.microsoft.com/en-us/intune/device-management/tools/management-extension-windows) - Microsoft Learn: the extension runs Win32 apps and PowerShell scripts and logs to `C:\ProgramData\Microsoft\IntuneManagementExtension\Logs`.
+- [How to monitor co-management in Configuration Manager](https://learn.microsoft.com/en-us/intune/configmgr/comanage/how-to-monitor) - Microsoft Learn: `ComanagementHandler.log` on the client, checked by `mdm/Toolkit-CoManagement.ps1`.
+- [Using PowerShell scripting with the WMI Bridge Provider](https://learn.microsoft.com/en-us/windows/client-management/using-powershell-scripting-with-the-wmi-bridge-provider) - Microsoft Learn: namespace `root\cimv2\mdm\dmmap`, which must be read as local system; `mdm/Toolkit-MdmWmiBridge.ps1`.
+- [Get-MpComputerStatus](https://learn.microsoft.com/en-us/powershell/module/defender/get-mpcomputerstatus?view=windowsserver2025-ps) - Microsoft Learn: antimalware status (real-time protection, signatures) in `security/Toolkit-DefenderFirewall.ps1`.
+- [Get-NetFirewallProfile](https://learn.microsoft.com/en-us/powershell/module/netsecurity/get-netfirewallprofile?view=windowsserver2025-ps) - Microsoft Learn: the Domain, Private and Public firewall profiles in `security/Toolkit-DefenderFirewall.ps1`.
 
 ## License
 

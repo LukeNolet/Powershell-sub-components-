@@ -171,6 +171,14 @@ that needs it is changed, following the rule above. Components already being bui
 other work (`core/Toolkit-CollectionStep.ps1`, `core/Toolkit-RunAsUser.ps1`) are not
 repeated here.
 
+Built in 1.7.0 from the Intune MDM Diagnostic 1.1.0, so Event Viewer can host the same
+device checks: `core/Toolkit-CollectionStep.ps1`, `core/Toolkit-RegistrySnapshot.ps1`,
+`identity/Toolkit-EntraJoinState.ps1` (device profile for an auto-detect menu),
+`identity/Toolkit-DomainHealth.ps1`, `system/Toolkit-WindowsEdition.ps1`, the `mdm/`
+folder (`MdmPolicyState`, `IntuneAppState`, `CoManagement`, `MdmWmiBridge`) and
+`security/Toolkit-DefenderFirewall.ps1`. `identity/Toolkit-MdmEnrollments.ps1` below is
+still not built: enrollment records stay in the Intune tool for now.
+
 | Proposed component | What it would do | Would replace or serve |
 | --- | --- | --- |
 | `core/Toolkit-ModuleResult.ps1` | One result shape for a module run (tool, status PASS / WARN / CRITICAL, findings with severity, exit code, coverage) and a merge function | Every tool's `Invoke-<Prefix>Checks`; needed before Event Viewer hosts Intune and before an all-in-one script |

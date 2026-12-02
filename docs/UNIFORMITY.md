@@ -35,6 +35,7 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | `core/Toolkit-HResult.ps1` | no | no | no | no | no | yes (the origin) |
 | `core/Toolkit-RegistryTree.ps1` | no | no | no | no | no | yes (the origin) |
 | `core/Toolkit-ExecutionContext.ps1` | no | no | no | no | no | yes (the origin) |
+| `core/Toolkit-CollectionStep.ps1` | no | no | no | no | no | yes (the origin, 1.7.0) |
 | `events/Toolkit-EventRecency.ps1` | no | no | no | no | no | yes (the origin) |
 | `identity/Toolkit-Dsregcmd.ps1` | no | no | no | no | no | yes (the origin) |
 | `security/Toolkit-CertificateKey.ps1` | no | no | no | no | no | yes (the origin) |
@@ -49,6 +50,15 @@ When a tool adopts a component it copies the file verbatim (see the rules in
 | `system/Toolkit-ServiceState.ps1` | no | no | no | no | no | yes (the origin) |
 | `system/Toolkit-ScheduledTaskState.ps1` | no | no | no | no | no | yes (the origin) |
 | `apps/Toolkit-AppxState.ps1` | no | no | no | no | no | yes (the origin) |
+| `core/Toolkit-RegistrySnapshot.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
+| `identity/Toolkit-EntraJoinState.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
+| `identity/Toolkit-DomainHealth.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
+| `system/Toolkit-WindowsEdition.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
+| `mdm/Toolkit-MdmPolicyState.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
+| `mdm/Toolkit-IntuneAppState.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
+| `mdm/Toolkit-CoManagement.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
+| `mdm/Toolkit-MdmWmiBridge.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
+| `security/Toolkit-DefenderFirewall.ps1` | no (planned, see below) | no | no | no | no | yes (the origin, 1.7.0) |
 
 ## Why 1.4.0 added eighteen components at once
 
@@ -69,6 +79,24 @@ recency labels and sanitizer (`events/Toolkit-EventRecency.ps1`, `io/Toolkit-San
 came from the same rules), and Repair Toolkit's DISM / SFC result parsing
 (`system/Toolkit-ComponentHealth.ps1`). Each adoption is its own pull request in that
 tool, with its own tests.
+
+`core/Toolkit-CollectionStep.ps1` (1.7.0) is the pattern any diagnostic tool should
+follow for checks that need Administrator, SYSTEM or the signed-in user: declare the
+rights, skip or degrade without them, and print the coverage table in the report.
+
+## Built for the Event Viewer tool and an all-in-one script (1.7.0)
+
+The Intune MDM Diagnostic is a separate script for now, but its device checks are
+planned to move into the Event Viewer tool and, later, into one all-in-one script. So
+1.7.0 moved every check that is not Intune-specific logic out of the tool: the device
+profile and auto-detect (`identity/Toolkit-EntraJoinState.ps1`), Active Directory health
+(`identity/Toolkit-DomainHealth.ps1`), Windows edition (`system/Toolkit-WindowsEdition.ps1`),
+the MDM inventory (`mdm/`), Defender and firewall (`security/Toolkit-DefenderFirewall.ps1`)
+and registry snapshots (`core/Toolkit-RegistrySnapshot.ps1`). None of them prints, asks a
+question or classifies; each returns an object. A host script wraps each call in
+`Invoke-ToolkitCollectionStep` with the rights it needs and decides what to show. The
+Intune tool keeps only its classification rules, remediation plan and reports, so
+including these files in Event Viewer gives the same facts without copying code.
 
 ## Local helpers that stay, and why
 

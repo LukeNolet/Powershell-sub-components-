@@ -4,6 +4,43 @@ All notable changes to the PowerShell sub-components collection are documented h
 Each component also carries its own `Version` line in its header. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), newest first.
 
+## [1.7.0] - 2026-12-01
+
+### Added
+- `core/Toolkit-CollectionStep.ps1` 1.0.0: rights-aware diagnostic steps. Each step
+  declares what it needs (`None`, `Admin`, `System`, `User`, `AdminForFull`,
+  `SystemForFull`, `UserForFull`). Without those rights it is skipped or marked Partial
+  instead of failing, an "access denied" error is recorded as AccessDenied, any other
+  error as Failed, and the tool always continues. The coverage log lists every step
+  with its status, the reason and how to get the rest (run elevated, as SYSTEM, or as
+  the signed-in user), so reports say what was not collected instead of implying it
+  does not exist. First used by the Intune MDM Diagnostic 1.1.0.
+- Nine read-only components moved out of the Intune MDM Diagnostic 1.1.0 so the Event
+  Viewer tool or an all-in-one script can include them unchanged:
+  - `core/Toolkit-RegistrySnapshot.ps1` 1.0.0: a registry tree as rows, with a count of
+    keys the session could not open.
+  - `identity/Toolkit-EntraJoinState.ps1` 1.0.0: device profile EntraJoined, Hybrid,
+    Domain or Workgroup with the reasons (for an auto-detect menu), the Entra join
+    registry and the user's registered work accounts.
+  - `identity/Toolkit-DomainHealth.ps1` 1.0.0: Active Directory member health with
+    read-only commands: DC locator (DNS SRV and `nltest`), site, AD ports to the DC,
+    SYSVOL and NETLOGON, secure channel, time offset, Group Policy result, Kerberos
+    tickets (the computer's own with `klist -li 0x3e7` when elevated), and the Group
+    Policy operational log.
+  - `system/Toolkit-WindowsEdition.ps1` 1.0.0: edition, Home check and activation.
+  - `mdm/Toolkit-MdmPolicyState.ps1` 1.0.0: PolicyManager areas, `MDMWinsOverGP`, the
+    MDM Group Policy keys including "Disable MDM Enrollment".
+  - `mdm/Toolkit-IntuneAppState.ps1` 1.0.0: Intune Management Extension Win32 app and
+    script results and logs, MSI line-of-business apps.
+  - `mdm/Toolkit-CoManagement.ps1` 1.0.0: Configuration Manager client and co-management.
+  - `mdm/Toolkit-MdmWmiBridge.ps1` 1.0.0: the MDM WMI bridge (SYSTEM only).
+  - `security/Toolkit-DefenderFirewall.ps1` 1.0.0: Defender and firewall state.
+- New folder `components/mdm/` with its README; catalogue, folder READMEs, the
+  uniformity map and the sources list updated.
+- `tools/Test-ToolkitComponents.ps1` 1.4.0 tests CollectionStep and the new components
+  on the Windows runners (each must return its documented shape without stopping,
+  whatever the runner's rights).
+
 ## [1.6.0] - 2026-12-01
 
 Groundwork so every tool can be split into reusable modules and later combined: an
