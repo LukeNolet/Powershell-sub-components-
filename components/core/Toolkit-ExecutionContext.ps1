@@ -24,7 +24,7 @@ function Get-ToolkitExecutionContext {
         Identity = ''; Sid = ''; IsSystem = $false; IsAdmin = $false; Is64BitProcess = [Environment]::Is64BitProcess
         Is64BitOS = [Environment]::Is64BitOperatingSystem; PSVersion = $PSVersionTable.PSVersion.ToString()
         PSEdition = ''; InteractiveUser = ''; InteractiveUserSid = ''; CurrentUpn = ''
-        ExpectedUserUPN = $ExpectedUserUPN; IsIntendedUser = $null; ContextKind = 'Unknown'; Launcher = ($env:TOOLKIT_LAUNCHER_VERSION -ne $null -and $env:TOOLKIT_LAUNCHER_VERSION -ne '')
+        ExpectedUserUPN = $ExpectedUserUPN; IsIntendedUser = $null; ContextKind = 'Unknown'; Launcher = ($null -ne $env:TOOLKIT_LAUNCHER_VERSION -and $env:TOOLKIT_LAUNCHER_VERSION -ne '')
     }
     try { $ctx.PSEdition = [string]$PSVersionTable.PSEdition } catch { $ctx.PSEdition = 'Desktop' }
     try {
